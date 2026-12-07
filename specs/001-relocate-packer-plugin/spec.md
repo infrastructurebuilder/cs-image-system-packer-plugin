@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Planned, 2026-12-07 (clarified the same day; [plan.md](plan.md))
+**Status**: Tasks ready, 2026-12-07 (54 tasks: [tasks.md](tasks.md); clarified and planned the same day)
 
 **Input**: User description: "move packer plugin from main repo to plugin repo" (the operator, 2026-12-06, for this repository)
 
@@ -50,9 +50,11 @@ Three things make this move unlike a family's:
 - **Most of what proves the plugin is not in its package.** The package
   is small (seven modules and two test files on 2026-12-06). The
   system's shared fixture bakes through it, the shared golden holds the
-  files it writes (15 Packer files), and seven of the system's test
-  files import its modules. A move that carried the package alone would
-  leave the plugin with almost no proof of its own.
+  files it writes (24 on 2026-12-07: 15 Packer files and the 9 it
+  stages beside them), seven of the system's test files import its
+  modules, and an eighth proves its version check through the
+  registry. A move that carried the package alone would leave the
+  plugin with almost no proof of its own.
 - **It is not an extra.** The system installs it always, pinned exactly
   at the system's version, and the docker family's tests name it the
   same way. The AWS family's, the Google Cloud family's and the Okta
@@ -81,6 +83,11 @@ holding it, is a specification of cs-image-system's own (FR-017).
   to Constitution VIII, generated from the plugin's models with a check
   that it stays current, or left out? → A: Generated from the plugin's
   models, with a check that it stays current (FR-014, FR-003).
+- Q: The feature branch is finished by a squash-merge, so `develop`
+  shows the carried files as one commit. Where must their carried
+  history be? → A: On the kept feature branch,
+  `feature/001-relocate-packer-plugin`, which is pushed and never
+  deleted (FR-002, SC-006, User Story 1 scenario 3).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -111,8 +118,10 @@ both ends of the plugin's SDK ranges.
    surface check pass at the oldest and at the newest published
    releases those ranges allow.
 3. **Given** a file carried from the system's repository, **When** a
-   reader asks who changed a line and when, **Then** this repository's
-   history answers, back to the file's first commit there.
+   reader asks who changed a line and when, **Then** the history on
+   this repository's kept branch,
+   `feature/001-relocate-packer-plugin`, answers, back to the file's
+   first commit there.
 
 ---
 
@@ -126,22 +135,27 @@ same refusals and the same files as from the copy the system released.
 is its behaviour (Constitution IV). A move that changed one emitted
 byte would change what every configuration bakes.
 
-**Independent Test**: the fixture's emission, through a released
-system's command line with this repository's plugin, equals this
-repository's golden; and each golden file the builder writes has been
-read against the file of the same role in the system's shared golden.
+**Independent Test**: the fixture's emission by a released system with
+this repository's plugin (a stubbed run of the system's test kit, and
+once through its command line) equals this repository's golden; and
+each golden file the builder writes has been read against the file of
+the same role in the system's shared golden.
 
 **Acceptance Scenarios**:
 
 1. **Given** this repository's plugin installed beside a released
    system's command line and core plugins, **When** a configuration
-   with a Packer image builder validates and dry-runs, **Then** it
-   loads, plans its bakes and writes its roots as before.
+   with a Packer image builder validates and dry-runs (the command
+   line's `validate`, then its `generate`: every root written, nothing
+   applied), **Then** it loads, plans its bakes and writes its roots
+   as before: both commands exit 0, and the builder's files are the
+   golden's.
 2. **Given** a configuration that writes the builder's word bare
    (`packer`), qualified, or as one of the three older keys
    (`packer-ebs`, `packer-gce`, `packer-docker`), **When** it loads,
    **Then** each form loads as it does today, and each older key still
-   gets its one line naming the replacement.
+   gets its one line naming the replacement (a test counts that line;
+   its words are not asserted, Constitution IX).
 3. **Given** this repository's golden, **When** its files are compared
    with the files the same builder writes in the system's shared golden
    at the commit the move is cut from, **Then** no file differs except
@@ -213,7 +227,11 @@ token in the repository or its secrets and none used for the upload.
 - **The carried README links into the system's tree.** It links by
   relative path to the kit's models and the system's configuration
   reference; those links stop resolving here and are rewritten as URLs,
-  or as links to this repository's own documents.
+  or as links to this repository's own documents. Its hand-kept tables
+  of the builder's fields and Packer variables give way to this
+  repository's generated reference (Constitution VIII), and what it
+  says of the system's fixture, golden and tests is rewritten to what
+  is true here (FR-016).
 - **The plugin needs a runtime to be shown at all.** It depends on no
   runtime and imports none, but a Packer root's source block is the
   bound runtime's answer. Its fixture therefore binds a runtime the
@@ -246,7 +264,10 @@ token in the repository or its secrets and none used for the upload.
 - **FR-002**: The move MUST be cut from one named commit of
   cs-image-system-3's `develop`, recorded in this specification's
   tasks, and the carried files MUST keep their commit history from that
-  repository.
+  repository. That history is kept on this specification's feature
+  branch, `feature/001-relocate-packer-plugin`, which MUST be pushed
+  and MUST NOT be deleted; `develop`, which takes the branch by a
+  squash-merge, holds the carried files as one commit.
 - **FR-003**: The move MUST change no behaviour of the plugin: no field,
   word, refusal or emitted file differs from the cut. What changes is
   where the plugin lives, how it declares its dependencies, where its
@@ -263,7 +284,9 @@ token in the repository or its secrets and none used for the upload.
 
 - **FR-005**: This repository MUST have the five lifecycle targets
   (`init`, `build`, `test`, `full-test`, `release`) and a CI job that
-  runs its acceptance tests on every push and every pull request.
+  runs its acceptance tests on every push to a branch and every pull
+  request. A tag's push starts no second run of it: the tagged commit
+  was already pushed on its branch.
 - **FR-006**: The acceptance tests MUST pass from a fresh clone with no
   other repository checked out, no cloud account, no container daemon
   and no real bake, in a session where a run that collects nothing or
@@ -290,7 +313,13 @@ token in the repository or its secrets and none used for the upload.
   ten imports in seven test files: its reading of Packer's manifest,
   its image variable, its admin-user commands, its package-source
   steps, its docker builder and model, its registration, and its
-  manifest's file name).
+  manifest's file name), and each case that reaches a class the plugin
+  registers without importing it (on 2026-12-07, one: the version
+  check of the `packer` executable, which a stubbed run never
+  reaches). A carried case that asserted words is rewritten to assert
+  the behaviour (what is refused, what is emitted), because this
+  repository's tests may not assert wording (Constitution IX); the
+  system's own case keeps the words.
 
 **Releasing**
 
@@ -337,7 +366,9 @@ token in the repository or its secrets and none used for the upload.
   among them; correcting them is a wording amendment (1.0.0 to 1.0.1)
   that changes no principle, is recorded in the constitution's own
   record of amendments, and MUST have the operator's approval before it
-  is made (Governance). The specifications index's opening is another.
+  is made (Governance). The specifications index's opening is another;
+  so are the carried README's statements of where its fixture, its
+  golden and its tests are.
 
 **The system and the other repositories**
 
@@ -356,8 +387,14 @@ token in the repository or its secrets and none used for the upload.
   statements it makes false, and MUST NOT wait for it.
 - **FR-018**: From the cut until cs-image-system-3 removes its copy, a
   change that repository makes to its copy MUST be carried here, with
-  its history, before this repository's next release. A change made
-  here is not carried back.
+  its history, before this repository's next release. A commit there
+  that moves only the copy's version or its pins on the system's own
+  packages (that repository's release commits) is recorded and not
+  carried: this repository's manifest states its own version and
+  ranges. A change found while this specification is open is carried
+  on this specification's kept branch, as tasks appended to its
+  `tasks.md`, with the converge run repeated; one found later is a
+  specification of its own. A change made here is not carried back.
 - **FR-019**: The other repositories' changes are theirs, each named in
   this specification's plan: the AWS family's, the Google Cloud
   family's and the Okta plugin's test dependencies, which name the
@@ -394,17 +431,18 @@ token in the repository or its secrets and none used for the upload.
 - **SC-002**: The fixture's emission equals the golden byte for byte,
   and every golden file the builder writes has a record of being read
   against the shared golden: zero unexplained differences.
-- **SC-003**: Every proof FR-009 lists (the two test files and the ten
-  imports) has a passing test here or a recorded reason for its
-  removal: zero unaccounted.
+- **SC-003**: Every proof FR-009 lists (the two test files, the ten
+  imports and the version check) has a passing test here or a recorded
+  reason for its removal: zero unaccounted.
 - **SC-004**: One release, 0.2.0, is published from this repository to
   TestPyPI by its workflow with no upload token anywhere, installs from
   the index, and every run the release started passed.
 - **SC-005**: That release is cut without a change to any other
   repository: cs-image-system-3, the two families, the Okta plugin, the
   reference configuration and the starters are as they were.
-- **SC-006**: Every carried file's history reaches back to its first
-  commit in the system's repository.
+- **SC-006**: On the kept feature branch, as origin holds it, every
+  carried file's history reaches back to its first commit in the
+  system's repository.
 - **SC-007**: Zero links in this repository's documents leave it by a
   relative path; the configuration reference's field table has zero
   differences from what the plugin's models generate; every statement

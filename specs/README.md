@@ -26,7 +26,7 @@ never been run. **Last converge check** is the date of that run, or
 
 | # | Spec | Converged | Serves | Ends in | State | Needs first | Branch | Tasks | Released in | Last converge check |
 | ---: | --- | --- | --- | --- | --- | --- | --- | ---: | --- | --- |
-| 1 | [001 The Packer image builder is built, tested and released from this repository](001-relocate-packer-plugin/spec.md) | ❌ | a plugin author; operators and an adopting team; the operator who releases | a fresh clone passing its acceptance tests with no other repository checked out, its golden read file by file against the system's shared golden, and release 0.2.0 published by this repository's own workflow with no stored token and installing; cs-image-system-3 no longer holding the plugin is cs-image-system's own specification | planned, 2026-12-07 ([plan.md](001-relocate-packer-plugin/plan.md)) | nothing | `feature/001-relocate-packer-plugin` | | | never |
+| 1 | [001 The Packer image builder is built, tested and released from this repository](001-relocate-packer-plugin/spec.md) | ❌ | a plugin author; operators and an adopting team; the operator who releases | a fresh clone passing its acceptance tests with no other repository checked out, its golden read file by file against the system's shared golden, and release 0.2.0 published by this repository's own workflow with no stored token and installing; cs-image-system-3 no longer holding the plugin is cs-image-system's own specification | tasks ready, 2026-12-07 ([tasks.md](001-relocate-packer-plugin/tasks.md)) | nothing | `feature/001-relocate-packer-plugin` | 54 | | never |
 
 001 is the first half of the Packer image builder's move out of
 cs-image-system-3 (`packages/packer-plugin`): the plugin built, tested

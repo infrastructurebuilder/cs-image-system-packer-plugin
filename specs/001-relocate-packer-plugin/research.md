@@ -43,25 +43,43 @@ AWS move did; `git-filter-repo` is not installed here), then merge the
 result into this repository's `feature/001-relocate-packer-plugin`
 with `--allow-unrelated-histories`. The package keeps its path,
 `packages/packer-plugin/`, so no rename is needed and `git log
---follow` and `git blame` answer from the first commit.
+--follow` and `git blame` answer from the first commit, on that
+branch.
 
 Measured: 94 commits touch `packages/packer-plugin`, the first being
-`74e8fd7c` (2026-09-16, HERE's initial public commit), and the one
-rename inside it (`packer_ebs_builder.py` to `packer_image_builder.py`,
-`043df125`, stage 121) happened within the path, so `--path` alone
-keeps it whole.
+`74e8fd7c` (2026-09-16, HERE's initial public commit), and the three
+renames inside it (`packer_ebs_builder.py` to
+`packer_image_builder.py`, `043df125`, 2026-11-05; `v2_provisioners.py`
+to `bake_provisioners.py` and `v2_local_mods.py` to `local_mods.py`,
+`5ebf98de`, 2026-11-15) happened within the path, so `--path` alone
+keeps each whole: at the cut, `git log --follow` of each of the three
+files reaches `74e8fd7c`. Quickstart Q4 follows all three.
 
 The cases rewritten from HERE's suite (R7) are new files here; their
 docstrings name the file and commit they were carried from, as the
 Google Cloud family's carried tests do. Their history stays HERE's.
 
+**Where the history lives**: on the kept branch, not on `develop`
+(clarified 2026-12-07). The constitution finishes a feature branch by
+a squash-merge, so `develop`, `main` and the release's tag hold the
+carried files as one commit, and the 94 commits stay reachable from
+`feature/001-relocate-packer-plugin`, which is pushed and never
+deleted. The AWS family's repository shows the same: its `develop` has
+one commit on `packages/aws-runtime-plugin`, and its first carried
+commit (2026-09-16) is reachable from
+`origin/feature/007-relocate-aws-provider`. Quickstart Q4 reads the
+kept branch, before the merge and once more after it.
+
 **Rationale**: FR-002 and SC-006 ask for every carried file's history
-back to its first commit; the families' moves showed this one pass
-gives it.
+back to its first commit, on the kept feature branch; the AWS family's
+move showed this one pass gives it there.
 
 **Alternatives considered**: `git subtree split` (the same result,
 slower, and no precedent here); a plain copy (loses the history,
-failing FR-002).
+failing FR-002); a true merge of the carried history onto `develop`
+(the history would show on `develop` and on the release's tag, but it
+breaks the constitution's squash rule and would need an amendment; the
+operator chose the kept branch).
 
 ## R3. The repository's shape
 
@@ -73,7 +91,7 @@ repository already built (cs-image-system's specification 008):
   `packages/packer-plugin`;
 - the `Justfile` with the five lifecycle targets and the Okta
   repository's helpers (`lock`, `lock-upgrade`, `published`, `lint`,
-  `typecheck`, `surface-check`, `pytest`, `golden-regen`,
+  `lint-fix`, `typecheck`, `surface-check`, `pytest`, `golden-regen`,
   `public-safe`) — [contracts/lifecycle.md](contracts/lifecycle.md);
 - `scripts/installable`, `scripts/release` and `scripts/full-test-legs`
   (no `opa-lookup`, which is Okta's);
@@ -143,10 +161,13 @@ line and its test kit), `cs-image-system-docker-plugin` (the runtime
 the fixture bakes on), and the core plugins the fixture declares
 (`ansible`, `bash-mod`, `default-os`, `local-state`,
 `posix-identity`); with `pytest`, `ruff`, `pyright`, `reuse` and
-`bump-my-version`. An `index-pins` group names, by the same range, the
-system's names reached only through another (`cs-image-system-engine`,
-and `cs-image-system-tofu-roots`, which the docker family takes), so
-the TestPyPI sources apply to them. Every name of the system comes
+`bump-my-version`. An `index-pins` group names the system's names
+reached only through another, so the TestPyPI sources apply to them:
+`cs-image-system-engine`, by the same range, and
+`cs-image-system-tofu-roots`, which the docker family takes and which
+is on the SDK's own line, by `>=0.2.7,<0.3` (0.2.7 at the cut; the
+system's range would match none of its versions). Every name of the
+system comes
 from TestPyPI and every third-party name from PyPI, both indexes
 explicit; `tests/tooling/test_index_pins.py` holds the lock to it.
 
@@ -188,8 +209,10 @@ loader needs to accept it:
   `imgfile-container-chained`, with their two modifications (the shell
   one and the ansible one, `setup_dask.yml`);
 - the mod builders (`ansible`, `bash-mod`), a local state backend, and
-  the core's POSIX identity with one group and one user, both fixture
-  personas on `example.invalid`;
+  the core's POSIX identity with the group the two images name,
+  `pxgroup`, as the shared fixture writes it (`posix-local`, two
+  members, one of them its admin: fixture personas on
+  `example.invalid`);
 - the fixture's own age identity, as HERE's and the families' fixtures
   carry one.
 
@@ -203,8 +226,8 @@ Okta repository's golden is. `tests/test_golden.py` pins it.
 The read against the shared golden (FR-008) covers the files under
 `generated/base-image/pckr-docker/` and
 `generated/instance-image/pckr-docker/` in HERE's
-`tests/fixtures/golden` at the cut: **24 files**, the 15 Packer files
-the spec counts plus the 9 the builder stages beside them (the
+`tests/fixtures/golden` at the cut: **24 files**, 15 Packer files and
+the 9 the builder stages beside them (the
 instance image's `csis-mods` bundle, 8 files, written by
 `local_mods.py`, and its copy of `setup_dask.yml`). Each is compared
 with its counterpart here; each difference is recorded, file by file,
@@ -235,12 +258,15 @@ another repository; rejected).
 **Decision**: every one is proven here; none is removed. The plugin's
 two test files come with the package and its history. The ten imports
 in HERE's seven test files are carried, or rewritten over this
-repository's fixture, case by case:
+repository's fixture, case by case; so is the one proof that reaches
+the plugin without importing it (row 11). A case that asserted words
+is rewritten to assert the behaviour, because Constitution IX allows
+no test of wording here; HERE's own case keeps the words.
 
 | # | HERE (at the cut) | Case | Here | How |
 | ---: | --- | --- | --- | --- |
-| 1 | `tests/test_bake_sources.py:195` | `test_an_image_variable_packer_cannot_take_is_refused` | `tests/test_packer_variables.py` | carried as it is (a unit of `packer_builder.image_packer_variable`) |
-| 2 | `tests/test_bake_sources.py:241` | `test_a_packer_string_default_is_quoted_and_the_version_variable_says_what_it_emits` | `tests/test_packer_variables.py` | carried as it is (a unit of `packer_builder`) |
+| 1 | `tests/test_bake_sources.py:195` | `test_an_image_variable_packer_cannot_take_is_refused` | `tests/test_packer_variables.py` | rewritten (a unit of `packer_builder.image_packer_variable`): each of the two inputs HERE's case refuses (a value that is a list; a name Packer cannot take) raises `ValueError`, and an input Packer can take is not refused. HERE's case also matches each message's words and the image's name in it; those are not asserted here (IX) |
+| 2 | `tests/test_bake_sources.py:241` | `test_a_packer_string_default_is_quoted_and_the_version_variable_says_what_it_emits` | `tests/test_packer_variables.py` | rewritten over this fixture's emission: every `*-vars.pkr.hcl` the builder writes, parsed, declares `base_image_version` with the `BASE_IMAGE_VERSION` environment lookup as its default and no literal one. HERE's case read the module's source text for that (IX). Its three assertions on `hashicorp_utils.packer_variable`'s rendering are the Terraform library's and stay HERE's |
 | 3 | `tests/test_docker_and_cloud_world_helpers.py:26` | `test_a_docker_builds_record_and_manifest_read_as_dockers` | `tests/test_docker_builds.py` | rewritten: its part that is the plugin's (a Packer manifest at the builder's block path reads, through the docker runtime, as the build's image id) over this fixture; its part about the meta-state's build record is the engine's and the docker family's, and stays HERE's |
 | 4 | `tests/test_encrypt_anywhere.py:168` | `test_the_admin_key_provisioner_carries_the_ciphertext` | `tests/test_bake_provisioners.py` | carried (a unit of `bake_provisioners.admin_user_commands`), its ciphertext made with the kit's helpers |
 | 5 | `tests/test_output_image_name.py:176` | `test_an_images_entry_names_its_builds_and_the_deferred_lookup` | `tests/test_docker_builds.py` | rewritten over this fixture: an images entry's `output_image_name` template gives `PackerDockerImageBuilder._final_name` and the runtime's deferred lookup pattern |
@@ -248,12 +274,18 @@ repository's fixture, case by case:
 | 7 | `tests/test_container_runtime.py:131` | `test_a_packer_manifest_of_a_docker_build_is_read_as_the_image_id` | `tests/test_docker_builds.py` | carried over this fixture with the docker family's published stubs |
 | 8, 9 | `tests/test_container_runtime.py:260`, `:261` | `test_the_packer_plugin_registers_packer_docker` | `tests/test_words.py` | carried, and widened by US2 scenario 2: the bare word, the qualified word and each of the three older keys load as the one builder, each older key with its one line naming `packer` |
 | 10 | `tests/test_package_sources.py:197` | the helper `_settle_with`, used by four cases (`test_a_retired_debian_base_settles_onto_the_archive_first_even_with_no_update_policy`, `..._before_its_update_policy`, `test_a_retired_debian_instance_settles_onto_the_archive_before_its_modifications`, `test_a_retired_debian_container_has_its_archive_before_the_runtime_installs_sudo_and_python3`) | `tests/test_bake_provisioners.py` | rewritten as a unit of `bake_provisioners.settle_provisioner`: an OS builder's package-source lines run after the first-boot wait and before the runtime's own settle, bracketed by `SOURCES_WITHOUT_SUDO` and `SOURCES_SUDO_RESTORED`, and nothing after the settle step moves. Which Debian versions are retired, and what lines they get, is the default-os plugin's and stays HERE's |
+| 11 | `tests/test_version_checks.py:67`, `:91` (the `packer` entries; no import of the plugin: the checker is reached through the registry) | `test_a_checker_is_found_by_name_then_type_then_the_generic_default`, `test_each_checker_reads_its_tools_version_and_judges_the_requirement` | `tests/test_version_check.py` | carried, the `packer` entries alone: over the installed plugins' registry, the engine's `version_checker_for` gives the plugin's `PackerVersionChecker` (the class itself, not its name) for the name `packer` and for the type `packer`; and `check_single_version`, over a fake `packer` on the test's own path, reads the version it prints, passes a requirement that version meets and returns one error for one it does not. The lookup order, the other tools' checkers and the fixture's requirements are the core's and stay HERE's |
 
-So SC-003's count is ten of ten proven here, zero removed. HERE's own
-cases stay where they are until cs-image-system's own specification
-decides what its suite keeps (FR-017).
+So SC-003's count is eleven of eleven proven here, zero removed.
+HERE's own cases stay where they are until cs-image-system's own
+specification decides what its suite keeps (FR-017).
 
-The other 24 of HERE's 31 test files that mention Packer drive whole
+Row 11 is a case of its own, and not part of the golden, because a
+stubbed run never reaches the version check: the kit's `stub_core`
+turns it off. The AWS family's and the Google Cloud family's
+repositories carry their own checkers' cases the same way.
+
+The other 23 of HERE's 31 test files that mention Packer drive whole
 runs whose bakes go through the plugin; what they prove is the engine's,
 the runtimes' or the other plugins', and the plugin's part of it is
 this repository's golden. Each carried or rewritten case's docstring
@@ -279,14 +311,39 @@ that collects nothing or skips anything fails). `just full-test` is
 afresh in a scratch copy (`scripts/full-test-legs`, the Okta
 repository's legs minus its starter leg).
 
+The low end is not the Okta repository's install as written. That one
+names the plugin with its `test` extra and no index, which works there
+because its floors are finals on PyPI. Here the plugin's manifest
+gains no extra (FR-007) and the tests' floors are the system's `.dev`
+releases on TestPyPI. So the leg makes one install into its scratch
+environment, `uv pip install --resolution lowest-direct` with the
+index flags `scripts/installable` already holds (TestPyPI, then PyPI,
+`--index-strategy unsafe-first-match`), naming:
+
+- the plugin, from this checkout;
+- each `cs-image-system-*` requirement of the plugin's own manifest,
+  as an argument of its own, so that `lowest-direct` takes the
+  contract, the kit and the Terraform library to their floors (a
+  requirement reached only through the plugin is taken at its
+  newest);
+- every requirement of the root's `dev` and `index-pins` groups but
+  the plugin's own name.
+
+This is by reading, not yet by a run: the first `just full-test`
+(T023) is its proof. A low end that cannot resolve is the leg's
+install to correct, not a floor to raise; a floor is raised only when
+the low end installed and the plugin's tests then failed at it.
+
 CI (`ci.yml`) runs `just init`, `just test` and `just public-safe` on
 every push to any branch and on every pull request (FR-005), on
-`ubuntu-24.04` with uv and just. It installs no Packer: the version
+`ubuntu-24.04` with uv and just. Its trigger is `push` with
+`branches: ['**']`, so a tag's push starts `Publish` alone and no
+second `CI` run. It installs no Packer: the version
 check and every bake are stubbed, and nothing in `test` or
-`full-test` runs `packer build` (Constitution III). It installs
-OpenTofu only if a test turns out to run the real `tofu` (as the Okta
-repository's does), so that the strict session never skips one; the
-first green run says which.
+`full-test` runs `packer build` (Constitution III). It keeps the Okta
+repository's OpenTofu step until the first `just test` here (T022)
+shows whether any test starts the real `tofu`; if none does, the step
+is removed then, and the record says so.
 
 **Rationale**: the Okta repository's targets are the system's contract
 (the user's rules: the five verbs on every repository) and are known
@@ -304,7 +361,8 @@ plugin's, and the system's own legs render the starters; rejected);
 - **Version line**: 0.2.0 first, then patch releases only (the third
   number moves), finals on TestPyPI, as the Okta plugin's line is. The
   manifests carry 0.2.0 from the move, so the first release bumps
-  nothing.
+  nothing, and commits nothing unless the lock moved: the tag `v0.2.0`
+  then marks `develop`'s head as it is.
 - **`scripts/release`**: the Okta repository's script with its names
   changed and its token upload path removed: it never uploads, and it
   reads no upload token. It refuses `pypi` until 1.0; refuses a dirty
@@ -312,9 +370,10 @@ plugin's, and the system's own legs render the starters; rejected);
   listed for `cs-image-system-packer-plugin` (on 2026-12-07 TestPyPI
   lists 51, the highest 0.1.19.dev1; PyPI 12, up to 0.1.12); waits
   until the floors install; locks; runs `just full-test`; builds;
-  commits `release <version>` and tags `v<version>`. Nothing is
-  committed or tagged unless `full-test` passed (FR-012). The pushes
-  are the operator's.
+  commits `release <version>` when the bump or the lock changed a
+  file, and tags `v<version>` at that commit, or at the head when
+  nothing changed. Nothing is committed or tagged unless `full-test`
+  passed (FR-012). The pushes are the operator's.
 - **`publish.yml`**: on a pushed `v*` tag in this repository only,
   checks the tag is the plugin's version, builds, and runs
   `uv publish --index testpypi` by trusted publishing from the GitHub
@@ -356,11 +415,22 @@ copy until each repository widens its range (FR-019).
 **Decision**: before each release here, whoever releases checks
 HERE's history of `packages/packer-plugin` after the cut, from GitHub
 (`gh api` on the commits of that path on HERE's `develop` since the
-cut's date), not from a checkout. An empty answer is recorded with the
-release. A change is carried here by the same filter as R2, over the
-range since the last carried commit, merged into a feature branch, and
-its golden read as R6 reads it. `docs/RELEASING.md` holds the step;
-the quickstart walks it once (Q7).
+cut's date, and the files each changed), not from a checkout. An empty
+answer is recorded with the release.
+
+A commit that moved only the copy's version or its pins on the
+system's own packages is recorded and not carried: HERE's release
+commits do exactly that each time (the cut's own, `f2afea56`, changed
+one line of the copy's manifest), and this repository's manifest
+states its own version and ranges. Any other change is carried here by
+the same filter as R2, over the range since the last carried commit,
+and its golden read as R6 reads it. While this specification is open
+it is carried on this specification's kept branch, as tasks appended
+to `tasks.md`, with the converge run repeated before the release;
+after that it is a specification of its own, on its own branch.
+
+`docs/RELEASING.md` holds the step; the quickstart walks it twice
+(Q7: on the pushed branch, and once more right before the release).
 
 **Rationale**: the release script may not read another repository
 (constitution); a documented step with a recorded answer is the
@@ -383,11 +453,31 @@ layout of another; rejected).
   and golden, other plugins' READMEs, HERE's tests) become URLs on
   HERE's `develop`, or links to this repository's own documents where
   they now hold the fact (the configuration reference, the fixture,
-  the golden). Its 16 links inside the package stay relative. Its install and
-  release words are rewritten to FR-015's: an operator does not install
-  the plugin by itself; the system installs it; a system released
-  before cs-image-system's own specification lands installs the copy
-  released with it. Nothing else in it changes.
+  the golden). Its 16 links inside the package stay relative.
+
+  Its two hand-kept tables go (Constitution VIII): the table of fields
+  under "Configuration reference" (line 524 at the cut) gives way to a
+  link to `docs/CONFIGURATION.md`, and the table of the builder's two
+  Packer variables (line 557) to the README's own sentence about them
+  (line 110) and the golden's `*-vars.pkr.hcl`.
+
+  The statements the move makes false are rewritten (Principle X;
+  lines at the cut): where the fixture and the golden are (283 to 287,
+  329 to 331: here they are `tests/fixture` and `tests/golden`), and
+  what the tests prove and where (780 to 787, 951). This repository's
+  `tests/` prove the emission, the encrypted admin key and the rest
+  of R7. For the assertion enforcement, the local bundle and the GCE
+  parity, the README names by URL the repository whose tests prove
+  each today, or drops the phrase with the reason recorded.
+
+  It gains one paragraph on how the plugin is built, tested and
+  released here (the five `just` targets; `docs/RELEASING.md`), with
+  FR-015's install words: an operator does not install the plugin by
+  itself; the system installs it; a system released before
+  cs-image-system's own specification lands installs the copy
+  released with it. At the cut it says none of this, because the
+  system's repository did all of it. It carries no version number
+  (VIII). Nothing else in it changes.
 - **`docs/CONFIGURATION.md`**: the Packer builder's own fields. Its
   prose and examples are taken from HERE's `docs/CONFIGURATION.md`
   section 6 (`cfg/image-builders.yml`, lines 1220 to 1342 at the cut)
@@ -416,7 +506,9 @@ layout of another; rejected).
   It becomes the one source for these fields; HERE's section 6
   shrinking to a link is cs-image-system's own specification's work
   (FR-017). Until it lands, the fields are described in two places;
-  the plan's list of statements made false says so.
+  the plan's list of statements made false says so, and its
+  Complexity Tracking records it as the one exception to Principle
+  VIII.
 
   *Alternatives considered*: the table moved by hand, as the families'
   and Okta's were (an exception to Principle VIII; the first draft of
@@ -427,7 +519,12 @@ layout of another; rejected).
 - **`docs/RELEASING.md`**: how a release is cut, the order of the
   operator's settings (R9), the check of R11, and what a fork changes
   (the `if: github.repository ==` line, the distribution name, its own
-  publisher). The Okta repository's document is the model.
+  publisher). The Okta repository's document is the model. It writes
+  no version number (Constitution VIII): the two lines are told apart
+  in words (the versions the system releases the plugin at; this
+  repository's own line, above every one of those), its commands are
+  written with `<version>`, and a reader who needs a number is sent to
+  the plugin's manifest and the index's project page.
 - No link in these documents leaves this repository by a relative
   path (SC-007). That is shown by a quickstart step (Q8: every
   relative link in the repository's markdown resolves to a file in the
