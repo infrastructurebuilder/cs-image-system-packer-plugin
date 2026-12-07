@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Drafted, 2026-12-06
+**Status**: Planned, 2026-12-07 (clarified the same day; [plan.md](plan.md))
 
 **Input**: User description: "move packer plugin from main repo to plugin repo" (the operator, 2026-12-06, for this repository)
 
@@ -71,6 +71,16 @@ family's rename (that repository's specification 002, Clarifications,
 specification is the move's first half: the plugin built, tested and
 released from here. The second half, cs-image-system-3 no longer
 holding it, is a specification of cs-image-system's own (FR-017).
+
+## Clarifications
+
+### Session 2026-12-07
+
+- Q: How should this repository's configuration reference present the
+  table of the Packer builder's fields: moved by hand as an exception
+  to Constitution VIII, generated from the plugin's models with a check
+  that it stays current, or left out? → A: Generated from the plugin's
+  models, with a check that it stays current (FR-014, FR-003).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -239,8 +249,10 @@ token in the repository or its secrets and none used for the upload.
   repository.
 - **FR-003**: The move MUST change no behaviour of the plugin: no field,
   word, refusal or emitted file differs from the cut. What changes is
-  where the plugin lives, how it declares its dependencies, and where
-  its documents' links point.
+  where the plugin lives, how it declares its dependencies, where its
+  documents' links point, and the meaning of each of the builder's own
+  fields written into its models so the reference can be generated
+  from them (FR-014), which changes no behaviour.
 - **FR-004**: Of the system, the plugin MUST depend only on the
   contract, the kit and the Terraform library it uses, each by a range
   and none by an exact version. It MUST import neither the engine nor
@@ -304,7 +316,11 @@ token in the repository or its secrets and none used for the upload.
 - **FR-014**: This repository MUST carry the plugin's documents: a
   README (what the plugin is; how it is built, tested and released),
   the reference for the Packer builder's own fields
-  (`docs/CONFIGURATION.md`), which becomes the one source for them, and
+  (`docs/CONFIGURATION.md`), which becomes the one source for them and
+  whose table of those fields (each one's name, type, default and
+  meaning) is generated from the plugin's models by a lifecycle command,
+  with `just test` failing whenever the page and the models differ
+  (Constitution VIII), and
   the release document (`docs/RELEASING.md`), which says how a release
   is cut, how the trusted publisher is set, in what order, and what a
   fork changes to publish under a name of its own. Everything else of
@@ -390,8 +406,10 @@ token in the repository or its secrets and none used for the upload.
 - **SC-006**: Every carried file's history reaches back to its first
   commit in the system's repository.
 - **SC-007**: Zero links in this repository's documents leave it by a
-  relative path; every statement the plan lists as made false here is
-  corrected, and every one owed elsewhere is named with its repository.
+  relative path; the configuration reference's field table has zero
+  differences from what the plugin's models generate; every statement
+  the plan lists as made false here is corrected, and every one owed
+  elsewhere is named with its repository.
 
 ## Assumptions
 
