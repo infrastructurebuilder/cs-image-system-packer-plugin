@@ -62,11 +62,13 @@ and seen to fail without it.
 - Run every `just` and `uv` command with cs-image-system's virtual
   environment off the `PATH` (`unset VIRTUAL_ENV`). Python runs
   through `uv run`.
+<!-- REUSE-IgnoreStart -->
 - Every file a task creates carries the SPDX two-liner
   (`SPDX-FileCopyrightText: 2026 Mykel Alvis
   <mykelalvis@infrastructurebuilder.org>`, `SPDX-License-Identifier:
   Apache-2.0`) unless `REUSE.toml` already declares its path (the
   fixture, the golden, `docs/`, every `*.md`, `uv.lock`).
+<!-- REUSE-IgnoreEnd -->
 - A file "carried from the Okta repository" is copied from `S/okta`
   (T001) and changed only as its task says: `okta-opa-plugin` becomes
   `packer-plugin`, `cs-image-system-okta-opa-plugin` becomes
