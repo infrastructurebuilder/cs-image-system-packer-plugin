@@ -1,0 +1,9 @@
+---
+# The type that needs nothing -- a state file on disk, the fixture's only backend type
+# since the AWS family's `s3` backends left (spec 007). `path` is a directory, relative to
+# the configuration root (or absolute).
+state_backends:
+  - name: local-dev
+    type: local
+    is_default: true   # the fixture's default backend (spec 007)
+    path: state
