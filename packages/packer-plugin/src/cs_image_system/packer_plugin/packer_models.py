@@ -32,6 +32,7 @@ class PackerImageBuilderModel(ImageBuilderModel):
     the bake's source block and its post-processors look like is the bound
     runtime's answer, not this model's."""
     type = PACKER
+    #: the Packer plugins each bake's `required_plugins` block names, one entry per plugin
     required_plugins: list[PackerPluginConfig] = field(default_factory=list)
 
     @classmethod

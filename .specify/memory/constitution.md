@@ -1,6 +1,17 @@
 <!--
 Sync Impact Report (the amendments' record)
 
+Version change: 1.0.0 -> 1.0.1 (PATCH: wording; no principle changed)
+Amended: 2026-12-10, by the operator, with specification 001
+  (specs/001-relocate-packer-plugin).
+Changed: three statements the move made false. The record of 1.0.0
+  below says the repository holds nothing yet; it now holds the Packer
+  image builder (`packages/packer-plugin`), with its fixture, golden,
+  tests and release tooling, brought from cs-image-system-3 by
+  specification 001. Additional Constraints: the `Justfile` exists.
+  Development Workflow: a specification describes changes only.
+Templates: not modified.
+
 Version change: none -> 1.0.0
 Ratified: 2026-12-06, by the operator ("setup cs-image-system-mkosi-plugin and cs-image-system-packer-plugin as speckit-enabled projects just like the others in this workspace").
 Source: cs-image-system's constitution 1.4.0 (cs-image-system-3,
@@ -153,8 +164,8 @@ and each change opens a seam between them.
 - The `Justfile` is the single entry point: `init`, `build`, `test`,
   `full-test`, `release`. `just test` is the local acceptance bar; lint,
   the type check (zero errors), the surface check and the tests all
-  block. `just full-test` runs before a release. The repository has no
-  code yet; the first specification that adds some adds the `Justfile`.
+  block. `just full-test` runs before a release. The `Justfile` is at
+  the repository's root.
 - Python runs through `uv run python`.
 - Everything of the system comes from the package index, by range.
   Nothing here reads another repository's checkout.
@@ -174,8 +185,7 @@ and each change opens a seam between them.
 
 - Work is specified with Spec Kit: a specification (what and why, for a
   named user), then a plan, tasks, implementation and convergence.
-- A specification describes changes only. The repository starts empty,
-  so its first specification describes what it holds.
+- A specification describes changes only.
 - One feature branch per specification, `feature/<name>` from `develop`,
   finished by a squash-merge with the branch kept. Nothing is committed
   to `main` directly. Nothing is committed or pushed unless the operator
@@ -223,4 +233,4 @@ amendment.
   before it is planned: it names its user and its requirement, and ends
   in an executable acceptance.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-06
+**Version**: 1.0.1 | **Ratified**: 2026-12-06 | **Last Amended**: 2026-12-10

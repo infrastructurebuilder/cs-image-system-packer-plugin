@@ -6,8 +6,8 @@ images into Packer roots on any runtime: the packer source type, the
 source block and the post-processors the build needs are the bound
 runtime plugin's answers (`packer_source_type`, `packer_source_blocks`,
 `packer_post_processor_blocks`), so the same builder bakes an AMI, a
-Compute Engine image or a container image. Three older keys,
-`packer-ebs`, `packer-gce` and `packer-docker`, still load as the same
+Compute Engine image or a container image. The older keys
+`packer-ebs`, `packer-gce` and `packer-docker` still load as the same
 builder for one release; `validate` prints a line naming the
 replacement for each. The
 builder writes one Packer root per dependency block of images, fills the
@@ -16,6 +16,19 @@ identity and storage plugins, the runtime plugin and the modification
 builders, and defers `packer build .` to the lifecycle runner script. After
 a real build it reads Packer's manifest to resolve the image ids and record
 lineage.
+
+## Where it is built and how it reaches an operator
+
+This package is built, tested and released from this repository, which
+holds it alone: `just init` prepares the workspace, `just build` makes the
+wheel, `just test` runs the acceptance tests, `just full-test` adds the
+test of both ends of every dependency range, and `just release` cuts a
+release ([docs/RELEASING.md](../../docs/RELEASING.md) gives the steps).
+
+An operator does not install it by itself: cs-image-system installs it as
+one of its plugins, at the version its own release names. A
+cs-image-system released before the plugin moved here installs the copy
+that was released with it, from cs-image-system's own repository.
 
 ## What it registers
 
@@ -26,19 +39,14 @@ Entry point ([pyproject.toml](pyproject.toml)):
 packer_plugin = "cs_image_system.packer_plugin.main:initialize"
 ```
 
-`initialize()` ([main.py](src/cs_image_system/packer_plugin/main.py))
-returns a `PackerTypes` metadata object (metadata version `1`, Python
-`3.13`) with four service keys:
-
-| Service key (`type:`) | Classes | Classification (VCT) |
-|---|---|---|
-| `packer` | `PackerImageBuilderModel`, `PackerImageBuilder`, `PackerVersionChecker` | `IMAGE_BUILDER_MODEL` / `IMAGE_BUILDER` / `VERSION_CHECKER` |
-| `packer-ebs` | `PackerEbsImageBuilderModel`, `PackerEbsImageBuilder` | the same, under an older name |
-| `packer-gce` | `PackerGceImageBuilderModel`, `PackerGceImageBuilder` | the same, under an older name |
-| `packer-docker` | `PackerDockerImageBuilderModel`, `PackerDockerImageBuilder` | the same, under an older name |
+`initialize()` returns a `PackerTypes` metadata object that registers
+the builder: `type: packer` selects it, and the older keys `packer-ebs`,
+`packer-gce` and `packer-docker` select the same one
+([main.py](src/cs_image_system/packer_plugin/main.py) holds the
+registrations).
 
 An `image_builders:` entry selects the builder with `type: packer`; its
-`runtime` decides what is baked and how. The three older keys select the
+`runtime` decides what is baked and how. The older keys select the
 same builder: each is a subclass that differs only in the name it
 answers to, kept for one release so a tree that wrote one keeps loading,
 and `validate` logs `image builder '<name>': \`type: packer-ebs\` is an
@@ -61,20 +69,19 @@ everything provider-specific goes through the runtime plugin bound by
 
 Defined in [packer_models.py](src/cs_image_system/packer_plugin/packer_models.py).
 Extends
-[`ImageBuilderModel`](../base/src/cs_image_system/base/models/image_builder_model.py).
-Not registered on its own; it is the shared parent. The full field
-table is
-[CONFIGURATION 6](../../docs/CONFIGURATION.md#6-cfgimage-buildersyml)
-(the common builder fields in
-[CONFIGURATION 4.1](../../docs/CONFIGURATION.md#41-fields-common-to-every-builder)).
+[`ImageBuilderModel`](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/image_builder_model.py).
+Not registered on its own; it is the shared parent. Its own fields are in
+this repository's [docs/CONFIGURATION.md](../../docs/CONFIGURATION.md)
+(the common builder fields in the system's
+[CONFIGURATION 4.1](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md#41-fields-common-to-every-builder)).
 What this plugin adds, and the rules it alone enforces:
 
 - `required_plugins`: the Packer plugins the root declares in its
   `packer { required_plugins {} }` block. Each entry has `name`,
   `version`, optional `source` and `config`
-  ([hashicorp_models.py](../hashicorp-utils/src/cs_image_system/hashicorp_utils/hashicorp_models.py)).
+  ([hashicorp_models.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/hashicorp-utils/src/cs_image_system/hashicorp_utils/hashicorp_models.py)).
 - `runtime` (inherited from `RuntimeEnabledBuilderModel` in
-  [builder_model.py](../base/src/cs_image_system/base/models/builder_model.py)):
+  [builder_model.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/builder_model.py)):
   the name or alias of the `runtime_builders:` entry this builder bakes
   on; `default` resolves to the default runtime. Every source block,
   credential and machine type comes from that runtime.
@@ -107,7 +114,7 @@ runs gets the runtime's `tool_environment()` (`DOCKER_HOST` or
 
 - `parameters:` is refused at load (a base-model rule); the builder
   assembles Packer's command line itself.
-- The builder itself declares two Packer variables, `release` (bool,
+- The builder itself declares the Packer variables `release` (bool,
   default `true`) and `base_image_version` (string, emitted as
   `default = env("BASE_IMAGE_VERSION")`, empty when the variable is unset,
   and its description says exactly that). There is no builder field for
@@ -123,23 +130,14 @@ runs gets the runtime's `tool_environment()` (`DOCKER_HOST` or
 ### The image models this builder consumes
 
 The plugin defines no image item models. It reads the base
-[`Image`](../base/src/cs_image_system/base/models/image.py) and
-[`BaseImage`](../base/src/cs_image_system/base/models/base_image.py)
-models and their per-builder subconfigs:
-
-| Item field | Used for |
-|---|---|
-| `Image.runtimes[].image_builder` | Attaches the image to this builder. One image may list several builders (one per runtime). |
-| `Image.runtimes[].machine_type`, `ssh_username`, `image_identifier`, `tags`, `owners` | Passed to the runtime's source block. An unset `machine_type` is filled at load from this builder's `default_machine_type` when declared, else the runtime's `default_machine_type`. |
-| `Image.variables` (and a base image's) | Each entry becomes a Packer `variable` of this builder's roots: typed by its value (`string`, `number` or `bool`), with the value as its `default`, written into every block's `-vars.pkr.hcl` beside `release` and `base_image_version`. A list or mapping value, or a name Packer cannot take (it must start with a letter or `_`, then letters, digits, `_` or `-`), is refused at generation naming the image and the key. Nothing a configuration writes today references `var.<name>` in HCL, so a declared variable is carried into the root but no provisioner consumes it yet. |
-| `Image.source_image` | The parent image; orders images into blocks and selects the source AMI/image. |
-| `Image.modifications` | The modification items; each is handed to its modification builder. |
-| `Image.group` | The owning group; its group builder's activation commands are baked. |
-| `Image.tests` | In-bake assertions (`packages`, `files`, `commands`, `users`, ...), the last provisioner before finalization. |
-| `Image.tags` | Merged into the source's tags with the builder's and subconfig's tags and the lineage tags (`csis_series`, `csis_parent`, `csis_run`, `csis_fingerprint`, `csis_identity_types`, `csis_storage_types`). |
-| `BaseImage.identity_types`, `storage_types` | Which plugins' prerequisites are baked. |
-| `BaseImage.admin_user`, `admin_public_keys` | The mandatory local admin user (default `csisadmin`; keys from the base image or `config.admin_public_keys`). |
-| `BaseImage.modifications` | Ignored with a warning: base images take no modifications. |
+[`Image`](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/image.py) and
+[`BaseImage`](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/base_image.py)
+models and their per-builder subconfigs. The fields of `Image` and
+`BaseImage` it reads are described in the system's configuration
+reference ([section 5, the OS builders](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md#5-cfgos-buildersyml),
+and [section 11, the collections](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md#11-the-collections));
+the builder's own fields in this repository's
+[docs/CONFIGURATION.md](../../docs/CONFIGURATION.md).
 
 The OS update provisioner of a base image comes from the OS builder of the
 same name (its `update:` policy); the plugin only asks for it.
@@ -153,7 +151,7 @@ Class chain: `PackerImageBuilderBase`
 -> `PackerEbsImageBuilder`, `PackerGceImageBuilder` and
 `PackerDockerImageBuilder` (same file, each differs only in
 `csis_name()`). All extend
-[`ImageBuilderBase`](../base/src/cs_image_system/base/basic/builder_base_image.py).
+[`ImageBuilderBase`](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/basic/builder_base_image.py).
 Every hook keys on the `image-generation` phase.
 
 Two things shape every hook:
@@ -174,11 +172,11 @@ Paths below are relative to the run's generation directory; `<ws>` is the
 builder name and `<ph>` is `image-generation`.
 
 1. `generate_items_before` registers the model's `required_plugins`, the
-   two builder variables and every image's `variables:` entries into the
+   builder's own variables and every image's `variables:` entries into the
    run's `PackerCollector`, then writes, per block,
    under `<ws>/<ph>/block-NNN/`:
-   - `<ws>-<ph>-block-NNN-vars.pkr.hcl`: the `variable` blocks (the two
-     builder variables and every declared image variable; every block of
+   - `<ws>-<ph>-block-NNN-vars.pkr.hcl`: the `variable` blocks (the
+     builder's own variables and every declared image variable; every block of
      the builder gets the same set).
    - `<ws>-<ph>-block-NNN-plugins.pkr.hcl`: the `packer { required_plugins }`
      block.
@@ -213,7 +211,7 @@ builder name and `<ph>` is `image-generation`.
    is the settle step (`settle_provisioner`): the wait for the machine's
    own first boot, then the chain root's package sources (a retired
    Debian version's archive,
-   [CONFIGURATION 5.6](../../docs/CONFIGURATION.md#56-a-retired-debian-version);
+   [CONFIGURATION 5.6](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md#56-a-retired-debian-version);
    nothing for any other OS), then the runtime's settle commands, then
    the step runner. After it:
 
@@ -251,7 +249,7 @@ builder name and `<ph>` is `image-generation`.
       bake runs them, so `csis-mods rerun` re-applies the declarative
       form too), a `run.sh` wrapper, a
       `MANIFEST.yaml` with type, operation, content hash, idempotence, run
-      id). Three provisioners upload it: `mkdir -p /tmp/csis-mods`, a
+      id). These provisioners upload it: `mkdir -p /tmp/csis-mods`, a
       `file` provisioner, and a shell that moves it to `/opt/csis/mods`
       and installs `/usr/local/bin/csis-mods`. Skipped when the image has
       no modifications;
@@ -281,24 +279,18 @@ Real file names from the AWS family's golden emission, in its own
 repository under
 [tests/golden/generated](https://github.com/infrastructurebuilder/cs-image-system-aws/tree/develop/tests/golden/generated):
 the AWS bakes show every file this builder writes. This repository's
-shared golden, under
-[tests/fixtures/golden/generated](../../tests/fixtures/golden/generated),
-holds the docker bakes alone (`pckr-docker`), since the AWS family moved
-to its own repository; the same files, with a `source "docker"` block.
+golden, under [tests/golden/generated](../../tests/golden/generated),
+holds the docker bakes of its own fixture (`pckr-docker`): the same
+files, with a `source "docker"` block.
 The base-image lifecycle emits under `base-image/`, the instance-image
 lifecycle under `instance-image/`.
 
-Base-image lifecycle, builder `pckr-ebs-ans`, block `block-000` (three base
-images with no mutual dependencies):
-
-| File | Content |
-|---|---|
-| [pckr-ebs-ans-image-generation-block-000-build.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/base-image/pckr-ebs-ans/image-generation/block-000/pckr-ebs-ans-image-generation-block-000-build.pkr.hcl) | `build "pckr-ebs-ans-block-000"`; per image: OS update, admin user, `posix` prerequisites (the shadow tools and sudo, checked), `ebs`/`efs`/`s3` prerequisites, SSM agent, verification; then the manifest post-processor. |
-| [...-block-000-ebs-ansible-setup.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/base-image/pckr-ebs-ans/image-generation/block-000/pckr-ebs-ans-image-generation-block-000-ebs-ansible-setup.pkr.hcl) | The `locals` block. |
-| [...-block-000-plugins.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/base-image/pckr-ebs-ans/image-generation/block-000/pckr-ebs-ans-image-generation-block-000-plugins.pkr.hcl) | `required_plugins` `amazon` and `ansible`. |
-| [...-block-000-vars.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/base-image/pckr-ebs-ans/image-generation/block-000/pckr-ebs-ans-image-generation-block-000-vars.pkr.hcl) | `release` and `base_image_version`. |
-| [...-source-basic-rh-10-block-000.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/base-image/pckr-ebs-ans/image-generation/block-000/pckr-ebs-ans-image-generation-source-basic-rh-10-block-000.pkr.hcl), `-source-basic-rhel-9-`, `-source-my-deb-12-` | `data "amazon-ami"` (resolved image id) and `source "amazon-ebs"` (name, instance type, VPC, subnet, tags, SSM session interface, block device). |
-| [run-base-image.sh](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/base-image/run-base-image.sh) | `packer build .` in each block directory. |
+The AWS family's base-image lifecycle, builder `pckr-ebs-ans`, block
+`block-000` (base images with no mutual dependencies), is in
+[its golden's `base-image/pckr-ebs-ans/image-generation/block-000`](https://github.com/infrastructurebuilder/cs-image-system-aws/tree/develop/tests/golden/generated/base-image/pckr-ebs-ans/image-generation/block-000):
+the build file, the `locals` block, the plugins and variables files, and
+one source file per base image (`data "amazon-ami"` and `source
+"amazon-ebs"`).
 
 The GCE builder `pckr-gce-ans` emits the same set of files; this
 repository's fixture declares no GCE runtime, so they are pinned by the
@@ -307,16 +299,12 @@ Google Cloud family's own golden, in its repository, under
 its source file holds a `source "googlecompute"` block with `image_name`,
 `image_family`, `image_labels`, `use_iap`, `preemptible`, `disk_size`.
 
-Instance-image lifecycle, builder `pckr-ebs-ans`:
-
-| File | Content |
-|---|---|
-| [block-000/pckr-ebs-ans-image-generation-block-000-build.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/instance-image/pckr-ebs-ans/image-generation/block-000/pckr-ebs-ans-image-generation-block-000-build.pkr.hcl) | Four images: their modification provisioners (`ansible`, `shell`), identity activation, local bundle upload, verification. |
-| [block-000/...-source-imgfile-basic-dask-block-000.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/instance-image/pckr-ebs-ans/image-generation/block-000/pckr-ebs-ans-image-generation-source-imgfile-basic-dask-block-000.pkr.hcl) | A `data "amazon-ami"` most-recent query on the parent series name (`basic-rh-10-aws-east2-runtime*`, owner `self`) and the `source "amazon-ebs"`. |
-| [block-000/csis-mods/imgfile-basic-dask/](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/instance-image/pckr-ebs-ans/image-generation/block-000/csis-mods/imgfile-basic-dask/MANIFEST.yaml) | The local bundle: `csis-mods`, `MANIFEST.yaml`, `01-dask-setup-jeffy/`, `02-derivative-setup/`. |
-| `block-000/setup_dask.yml`, `setup_data_science.yml`, `mod_image.sh`, `modify_image.yml` | Playbooks and scripts copied beside the root by the modification builders. |
-| [block-001/pckr-ebs-ans-image-generation-block-001-build.pkr.hcl](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/instance-image/pckr-ebs-ans/image-generation/block-001/pckr-ebs-ans-image-generation-block-001-build.pkr.hcl) | The second block: `imgfile-basic-cloudflow`, whose `source_image` is built in block-000. |
-| [run-instance-image.sh](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/tests/golden/generated/instance-image/run-instance-image.sh) | `packer build .` per block for `pckr-ebs-ans` (two blocks) and `some-other-builder`, before the instance roots' terraform commands. This repository's [run-instance-image.sh](../../tests/fixtures/golden/generated/instance-image/run-instance-image.sh) does the same for `pckr-docker`. |
+The AWS family's instance-image lifecycle, builder `pckr-ebs-ans`, is in
+[its golden's `instance-image/pckr-ebs-ans/image-generation`](https://github.com/infrastructurebuilder/cs-image-system-aws/tree/develop/tests/golden/generated/instance-image/pckr-ebs-ans/image-generation):
+each block's build file (the modification provisioners, identity
+activation, the local bundle's upload, verification), a source file per
+image, the local bundle under `csis-mods/`, and the playbooks and scripts
+the modification builders copy beside the root.
 
 ## Example configuration
 
@@ -326,9 +314,8 @@ the AWS family's
 in its own repository, with a GCE builder beside the AWS one as a tree
 that installs both families writes it (the AWS family's fixture declares
 no GCE runtime, so it holds `pckr-ebs-ans` and not `pckr-gce-ans`; this
-repository's fixture, since the AWS family moved, holds `pckr-docker`
-alone, in
-[tests/fixtures/config/cfg/image-builders.yml](../../tests/fixtures/config/cfg/image-builders.yml);
+repository's fixture holds `pckr-docker` alone, in
+[tests/fixture/cfg/image-builders.yml](../../tests/fixture/cfg/image-builders.yml);
 the Google Cloud family's own fixture declares `pckr-gce-ans` in
 [`tests/fixture/cfg/image-builders.yml`](https://github.com/infrastructurebuilder/cs-image-system-google-cloud/blob/develop/tests/fixture/cfg/image-builders.yml),
 in the Google Cloud family's repository):
@@ -423,7 +410,7 @@ images:
 ```
 
 Base images are not declared as images: the OS builders in
-[cfg/os-builders.yml](../../tests/fixtures/config/cfg/os-builders.yml)
+[cfg/os-builders.yml](../../tests/fixture/cfg/os-builders.yml)
 synthesize them, and each OS builder's `runtimes[].image_builder` names
 the Packer builder that bakes it.
 
@@ -438,14 +425,15 @@ is therefore the union of what Packer needs and what the bound runtime
 needs for a bake.
 
 **The Packer binary.** An `executables:` entry
-([CONFIGURATION.md section 3](../../docs/CONFIGURATION.md)) whose name is
-the builder's `executable` (`packer` in the fixture, `packer-1.9.4` for a
-second builder pinned to an older release). The entry's `binary` is the
+([CONFIGURATION.md section 3](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md)) whose name is
+the builder's `executable` (`packer` in the fixture, `packer-<version>`
+for a second builder pinned to an older release). The entry's `binary` is the
 path the emitted runner script calls (`/usr/local/bin/packer build .`);
-its `version` is a PEP 440 requirement (`">=1.14, <1.15"` in the fixture,
-the floor CI's runners run inside). `PackerVersionChecker`
+its `version` is a PEP 440 requirement (the fixture's is in
+[tests/fixture/cfg/executables.yml](../../tests/fixture/cfg/executables.yml);
+this repository's CI runs no Packer). `PackerVersionChecker`
 reads the version with `packer version -machine-readable` and takes the
-fourth field of the first line (`1789674564,,version,1.14.3` -> `1.14.3`);
+fourth field of the first line (`<timestamp>,,version,<version>` -> `<version>`);
 the checker is found under the entry's name, then its `type` (`type:
 packer` on an entry with another name). The check runs at `validate` and
 at the start of every run. A missing entry name, a missing binary or a
@@ -464,7 +452,7 @@ list omits fails `packer validate .`, also at generation.
 
 **Local tools the provisioners call.** An `ansible` provisioner runs
 `ansible-playbook` on the machine running Packer; that is the ansible
-plugin's prerequisite ([ansible-plugin](../ansible-plugin/README.md)),
+plugin's prerequisite ([ansible-plugin](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/ansible-plugin/README.md)),
 declared as an `executables:` entry like Packer. Shell provisioners need
 nothing local.
 
@@ -474,7 +462,7 @@ runtime's `credentials` name the AWS profile the emitted `data
 in the AWS family's golden), so the bake needs a live session for that profile (`aws
 sso login --profile noaa`, or `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`
 / `AWS_SESSION_TOKEN` in the environment; the session must outlive the
-bake, see [OPERATIONS.md](../../docs/OPERATIONS.md), "Credentials and
+bake, see [OPERATIONS.md](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md), "Credentials and
 sessions"). The runtime's `networking` supplies `vpc_id` and `subnet_id`;
 the build VM launches with `associate_public_ip_address = false`, so the
 subnet must route outbound traffic (package repositories, the SSM agent
@@ -501,7 +489,7 @@ needs the IAP firewall rule (`35.235.240.0/20` -> `tcp:22`) and
 on the operators; without it every bake times out "waiting for SSH". The
 build VM keeps its ephemeral external IP for egress (`omit_external_ip` is
 never emitted). Details: [gcloud-runtime-plugin](https://github.com/infrastructurebuilder/cs-image-system-google-cloud/blob/develop/packages/gcloud-runtime-plugin/README.md)
-and the GCP section of [OPERATIONS.md](../../docs/OPERATIONS.md).
+and the GCP section of [OPERATIONS.md](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md).
 
 **The age identity, for encrypted values.** An admin public key (or any
 other value) declared as `ENC[age:...]` is emitted as that ciphertext. The
@@ -523,48 +511,26 @@ this plugin stamped.
 
 ## Configuration reference
 
-Every field the plugin reads from the YAML it owns (`image_builders:`
-entries of `type: packer-ebs`, `type: packer-gce` or `type: packer-docker`). Model:
-[packer_models.py](src/cs_image_system/packer_plugin/packer_models.py);
-inherited fields from
-[image_builder_model.py](../base/src/cs_image_system/base/models/image_builder_model.py)
-and [builder_model.py](../base/src/cs_image_system/base/models/builder_model.py).
+The builder's own fields are in this repository's
+[docs/CONFIGURATION.md](../../docs/CONFIGURATION.md), where their table is
+generated from the models; the fields the kit gives every image builder
+are in the system's configuration reference,
+[section 4.1](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md#41-fields-common-to-every-builder)
+and [section 6](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md#6-cfgimage-buildersyml).
 
-| Field | Type | Default | Meaning |
-|---|---|---|---|
-| `name` | str | required | The builder name; `safe_name`-normalised; `/` and `\` refused; not `default`. It is the workspace of the emission (`generated/<lifecycle>/<name>/image-generation/block-NNN/`), the `PackerCollector` key, and the `build {}` block's name prefix. Every image's `runtimes[].image_builder` names it. |
-| `type` | str | required | `packer`. The older keys `packer-ebs`, `packer-gce` and `packer-docker` still load as the same builder for one release and `validate` names the replacement. The runtime decides the source type and any post-processor before the manifest. |
-| `runtime` | str (foreign key to `runtime_builders`) | `default` | The runtime this builder bakes on. `default` is resolved to the default runtime at load; a name that is no runtime is refused at `validate`. Everything provider-specific comes from it: source type, source block, credentials, machine type, session mechanism, bake finalization, manifest artifact-id parsing, after-build tagging. |
-| `executable` | str or null | null | The `executables:` entry whose binary is Packer. Read at generation for `fmt`, `init`, `validate` and the deferred `build`; an entry that does not exist raises at generation (`Executable '<x>' not found for builder '<name>'`), and `validate` reports it first (`Executable <x> specified for provider <name> not found in executables list`). A builder with no executable cannot bake. |
-| `required_plugins` | list | `[]` | The `packer { required_plugins { <name> { version, source } } }` block of every block root. Entries are deduplicated per builder; two entries for one plugin must agree on `source` and have satisfiable `version` requirements. |
-| `required_plugins[].name` | str | required | The plugin's block label. |
-| `required_plugins[].version` | str | required | The version constraint, quoted as given (`'>= 1.0.0'`). |
-| `required_plugins[].source` | str or null | null | The `source` attribute (`github.com/hashicorp/amazon`). Omitted from the block when null; Packer then needs the plugin already installed. |
-| `required_plugins[].config` | mapping | `{}` | Accepted, not read. |
-| `is_default` | bool | `false` | Makes this builder the one an image's `runtimes[]` entry gets when it names none (`image_builder` absent or `default`). Read by the image models, not by this plugin. |
-| `tags` | mapping[str, str] | `{}` | Merged into every source's tags first, under the image's tags and the runtime subconfig's tags, under the lineage tags (`csis_*` always win). Read through the subconfig's `get_tags()`. |
-| `aliases` | list[str] | `[]` | Extra names an image's `image_builder` may use. |
-| `description` | str or null | null | Accepted, not read. |
-| `default_machine_type` | str | `default` | The bake's machine type is the image's runtime subconfig `machine_type`; when that is unset it is this field when declared (not `default`), else the runtime's `default_machine_type`. Applies to base and instance images alike. |
-| `config` | mapping | `{}` | Accepted, not read by this plugin. (`config.admin_public_keys` in the README above is the GLOBAL `config:` of `cfg/_config.yml`, not this field.) |
-| `gitignore` | list[str] | `[]` | Accepted, not read for image builders (the emitted `.gitignore` comes from the global `config.gitignore`). |
-| `parameters` | | | Refused at load with a message naming the replacement: the builder assembles Packer's command line itself. |
-
-The plugin also declares two Packer variables of its own in every block
-root and reads them nowhere itself (an image's `variables:` add more; see
-below):
-
-| Variable | Type | Emitted default | Used by |
-|---|---|---|---|
-| `release` | bool | `true` | `force_deregister = !var.release` on every `amazon-ebs` source (the AWS plugin's block), and the `snapshot` local. The runner script passes no `-var`; only a hand-run `packer build -var release=false .` changes it. |
-| `base_image_version` | string | `env("BASE_IMAGE_VERSION")` (empty when the variable is unset; no literal default, and the description says so) | The `image_version` local, which no source references. |
+The builder's own Packer variables, `release` and `base_image_version`,
+are described under "Constraints and what is not supported" above; every
+block root's `*-vars.pkr.hcl` in this repository's golden shows them (for
+example
+[the base image's](../../tests/golden/generated/base-image/pckr-docker/image-generation/block-000/pckr-docker-image-generation-block-000-vars.pkr.hcl)).
 
 The image-side fields the plugin reads (`runtimes[].image_builder`,
 `machine_type`, `ssh_username`, `image_identifier`, `tags`, `owners`,
 `source_image`, `parent_policy`, `modifications`, `group`, `tests`,
 `tags`; a base image's `identity_types`, `storage_types`, `admin_user`,
 `admin_public_keys`) are documented in "The image models this builder
-consumes" above and in [CONFIGURATION.md](../../docs/CONFIGURATION.md)
+consumes" above and in the system's
+[CONFIGURATION.md](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md)
 sections 5 and 11. An image's `variables:` mapping is read: each entry
 becomes a `variable "<name>" { type = <string|number|bool>
 default = <value> }` block in every block root of the builder the image is
@@ -618,7 +584,7 @@ names its image, so this happens even when the two values agree.
   commands. `--force-bake <image>` (or `all`) bakes a current image.
 - **Modifications present vs absent.** An instance image with no
   `modifications` gets no modification provisioners and no local bundle
-  (the three upload provisioners are omitted); activation and
+  (the upload provisioners are omitted); activation and
   verification are still emitted. A base image that carries
   `modifications` keeps them out of the build with a warning.
 - **Storage types with and without a plugin on this runtime.** A declared
@@ -657,7 +623,7 @@ names its image, so this happens even when the two values agree.
 - **One Packer executable vs another.** Each builder names its own
   `executable`; in the AWS family's fixture `some-other-builder` and
   `pckr-ebs-ans` both name `packer`, but either could name another
-  `executables:` entry (a `packer-1.9.4`, say), and each builder's is
+  `executables:` entry (a `packer-<version>`, say), and each builder's is
   version-checked against its own entry's requirement.
 - **`base_image_version` set vs unset in the environment.** Only the
   unused `image_version` local changes. Nothing else in the emission
@@ -688,7 +654,7 @@ call:
 - every foreign key resolves, `runtime` included (`check_foreign_keys`),
   with the declared candidates listed.
 - the core base-image rules that shape this plugin's provisioners
-  ([validation_rules.py](../engine/src/cs_image_system/engine/validation_rules.py)):
+  ([validation_rules.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/engine/src/cs_image_system/engine/validation_rules.py)):
   every declared identity and storage type has a plugin, the admin public
   keys parse as public keys, `admin_user` is not empty, every base image
   has a debug path (a key or a session mechanism), every `tests:` map uses
@@ -778,18 +744,23 @@ the build and the manifest read) shows there as unrecorded.
 
 **In the package's tests** ([tests/](tests)): block ordering with external
 parents, manifest parsing (last run only, region prefix stripped, missing
-and malformed manifests). The repository's tests cover the emission
-itself: the golden tree under
-[tests/fixtures/golden/generated](../../tests/fixtures/golden/generated)
-(the docker bakes; the AWS bakes are the AWS family's golden's, in its
-own repository),
-the assertion enforcement, the local bundle, the GCE parity, and the
-encrypted-key emission.
+and malformed manifests), and that the sources and the tests keep to the
+SDK's declared surface. This repository's tests ([tests/](../../tests))
+cover the emission itself: the golden tree under
+[tests/golden/generated](../../tests/golden/generated) (the docker bakes;
+the AWS bakes are the AWS family's golden's, in its own repository), the
+encrypted-key emission, the settle step's package sources, the image
+variables, the docker manifest and names, every word for the builder and
+its version check. cs-image-system's own tests prove the assertion
+enforcement
+([test_in_bake_tests_enforce.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/tests/test_in_bake_tests_enforce.py))
+and the local bundle
+([test_modifications.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/tests/test_modifications.py)).
 
 ## When it fails
 
 Incidents that have happened, with their cause and fix, are recorded on
-[INCIDENTS.md](../../docs/INCIDENTS.md); what follows keeps each
+[INCIDENTS.md](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/INCIDENTS.md); what follows keeps each
 failure's symptom, its meaning and what to do.
 
 Failures by symptom: what each means and what to do.
@@ -801,7 +772,7 @@ itself and names the package on stderr (`package vim is not installed`),
 because POSIX suppresses `set -e` inside an AND-OR list
 (`a || { b && c; }`), so an assertion written in that shape lets Packer's
 shell provisioner run on;
-[test_in_bake_tests_enforce.py](../../tests/test_in_bake_tests_enforce.py)
+[test_in_bake_tests_enforce.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/tests/test_in_bake_tests_enforce.py)
 runs each form under `sh -e` with a sentinel. Read the build log for the
 verification provisioner's output and compare the assertion count in the
 `# in-bake verification` comment with the lineage record; an assertion
@@ -822,7 +793,7 @@ project's firewall rules and the runner's IAM bindings, in that order.
 Packer's `file` provisioner cannot create the destination directory, so a
 `provisioner "shell"` with `mkdir -p /tmp/csis-mods` precedes the `file`
 provisioner. The message means the shell provisioner before the upload
-was removed or reordered; the three bundle provisioners must stay
+was removed or reordered; the bundle provisioners must stay
 together, in
 [local_mods.py](src/cs_image_system/packer_plugin/local_mods.py)'s
 order.
@@ -843,11 +814,13 @@ nowhere. `validate` refuses the name: `<Model> '<image>': field
 'image_builder' names '<x>', which is no image_builder_model (declared:
 ...)`; run `validate` before reading the bake plan.
 
-**A CI failure that names `packer <version> does not meet its
-requirement`.** The runner's Packer moved outside the declared floor, not
-the code. The fixture's requirement is the floor alone (`>=1.14, <1.15`)
-and CI bakes with the latest inside it; every `executables:` version
-requirement is enforced at `validate` and at the start of every run.
+**A failure that names `packer <version> does not meet its
+requirement`.** The Packer of the machine that bakes moved outside the
+declared requirement, not the code. This repository's CI runs no Packer
+(the fixture's requirement is in
+[tests/fixture/cfg/executables.yml](../../tests/fixture/cfg/executables.yml));
+every `executables:` version requirement is enforced at `validate` and at
+the start of every run.
 
 **A `manifest.json` in a commit.** Packer's manifest is run-local: named
 in the emitted `.gitignore` and never staged by `--commit`. A committed
@@ -859,7 +832,7 @@ receives Packer's key. The AWS source derives `ssh_username` from the
 chain's ROOT base family (`admin` for Debian, `ubuntu` for Ubuntu,
 `ec2-user` otherwise) unless something names one, the last step of the
 bake-user order every source follows
-([CONFIGURATION 5.1.1](../../docs/CONFIGURATION.md#511-the-bake-ssh-user));
+([CONFIGURATION 5.1.1](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md#511-the-bake-ssh-user));
 a bake as another user never authenticates. See
 [aws-runtime-plugin](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/packages/aws-runtime-plugin/README.md).
 
@@ -880,8 +853,8 @@ Failures the code raises:
 
 | Message or symptom | Meaning | Where to look; what to do |
 |---|---|---|
-| `packer: binary '/usr/local/bin/packer' not found (declared in cfg/executables.yml; an absolute path, or a name on PATH)` | `validate` (or the run's start) could not find the binary the entry names | `cfg/executables.yml` `binary`; install or symlink Packer there (CI symlinks into `/usr/local/bin`) |
-| `packer 1.15.0 does not meet its requirement >=1.14, <1.15 (cfg/executables.yml)` | the installed Packer is outside the declared floor | move the floor deliberately, or install the version the tree names |
+| `packer: binary '/usr/local/bin/packer' not found (declared in cfg/executables.yml; an absolute path, or a name on PATH)` | `validate` (or the run's start) could not find the binary the entry names | `cfg/executables.yml` `binary`; install or symlink Packer there (cs-image-system's [from-scratch CI](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/.github/workflows/ci-from-scratch.yml) links it into `/usr/local/bin`) |
+| `packer <version> does not meet its requirement <requirement> (cfg/executables.yml)` | the installed Packer is outside the declared floor | move the floor deliberately, or install the version the tree names |
 | `packer: could not read its version (`/usr/local/bin/packer version -machine-readable`): ...` / `PackerVersionChecker could not parse a version from ...` | the binary exists but its version output is not Packer's (a wrapper, a broken install) | run the command by hand; the fourth comma-separated field of the first line must be the version |
 | `Executable <x> specified for provider <builder> not found in executables list.` (validate) / `Executable '<x>' not found for builder '<name>' of type 'packer-ebs'` (generation) | the builder's `executable` names no `executables:` entry | add the entry or fix the name; `validate` catches it first |
 | `<Model> '<builder>': field 'runtime' names '<x>', which is no runtime_builder_model (declared: ...)` | the builder's `runtime` resolves to nothing | name a declared runtime; `default` needs a runtime with `is_default: true` |
@@ -909,43 +882,45 @@ Failures the code raises:
 ## Related
 
 - Base models extended:
-  [image_builder_model.py](../base/src/cs_image_system/base/models/image_builder_model.py),
-  [builder_model.py](../base/src/cs_image_system/base/models/builder_model.py);
+  [image_builder_model.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/image_builder_model.py),
+  [builder_model.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/builder_model.py);
   items read:
-  [image.py](../base/src/cs_image_system/base/models/image.py),
-  [base_image.py](../base/src/cs_image_system/base/models/base_image.py),
-  [moditem_type.py](../base/src/cs_image_system/base/models/moditem_type.py),
-  [provider_specific_image.py](../base/src/cs_image_system/base/models/provider_specific_image.py).
+  [image.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/image.py),
+  [base_image.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/base_image.py),
+  [moditem_type.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/moditem_type.py),
+  [provider_specific_image.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/models/provider_specific_image.py).
 - Base builder class:
-  [builder_base_image.py](../base/src/cs_image_system/base/basic/builder_base_image.py);
+  [builder_base_image.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/basic/builder_base_image.py);
   runtime hooks it calls:
-  [builder_base_runtime.py](../base/src/cs_image_system/base/basic/builder_base_runtime.py)
+  [builder_base_runtime.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/basic/builder_base_runtime.py)
   (`packer_source_type`, `packer_source_blocks`, `build_id_from_artifact`,
   `session_agent_commands`, `bake_ssh_username`, `default_bake_user`,
   `one_bake_user_per_chain`); the bake user itself comes from
-  [bake_user.py](../base/src/cs_image_system/base/bake_user.py).
+  [bake_user.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/bake_user.py).
 - Provisioner helpers in this package:
   [bake_provisioners.py](src/cs_image_system/packer_plugin/bake_provisioners.py)
   (admin user, prerequisites, activation),
   [local_mods.py](src/cs_image_system/packer_plugin/local_mods.py)
   (the `csis-mods` bundle); in base:
-  [image_tests.py](../base/src/cs_image_system/base/image_tests.py)
+  [image_tests.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/image_tests.py)
   (verification and finalization provisioners),
-  [lineage.py](../base/src/cs_image_system/base/lineage.py).
+  [lineage.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/base/src/cs_image_system/base/lineage.py).
 - Library:
-  [hashicorp-utils](../hashicorp-utils) --
-  [collector.py](../hashicorp-utils/src/cs_image_system/hashicorp_utils/collector.py)
+  [hashicorp-utils](https://github.com/infrastructurebuilder/cs-image-system-3/tree/develop/packages/hashicorp-utils) --
+  [collector.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/hashicorp-utils/src/cs_image_system/hashicorp_utils/collector.py)
   (`PackerCollector`: plugins and variables),
-  [hashicorp_models.py](../hashicorp-utils/src/cs_image_system/hashicorp_utils/hashicorp_models.py)
+  [hashicorp_models.py](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/packages/hashicorp-utils/src/cs_image_system/hashicorp_utils/hashicorp_models.py)
   (`PackerPluginConfig`).
 - Runtime plugins that supply the source blocks:
   [aws-runtime-plugin](https://github.com/infrastructurebuilder/cs-image-system-aws/blob/develop/packages/aws-runtime-plugin),
   [gcloud-runtime-plugin](https://github.com/infrastructurebuilder/cs-image-system-google-cloud/tree/develop/packages/gcloud-runtime-plugin).
 - Modification plugins whose provisioners land in the build file:
-  [ansible-plugin](../ansible-plugin),
-  [bash-mod-plugin](../bash-mod-plugin).
-- Manuals: [CONFIGURATION.md](../../docs/CONFIGURATION.md) (sections 3, 6,
-  11), [OPERATIONS.md](../../docs/OPERATIONS.md) (lifecycles, bake rules,
-  credentials, what a green bake proves), [DESIGN.md](../../docs/DESIGN.md)
+  [ansible-plugin](https://github.com/infrastructurebuilder/cs-image-system-3/tree/develop/packages/ansible-plugin),
+  [bash-mod-plugin](https://github.com/infrastructurebuilder/cs-image-system-3/tree/develop/packages/bash-mod-plugin).
+- Manuals: [CONFIGURATION.md](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/CONFIGURATION.md) (sections 3, 6,
+  11), [OPERATIONS.md](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/OPERATIONS.md) (lifecycles, bake rules,
+  credentials, what a green bake proves), [DESIGN.md](https://github.com/infrastructurebuilder/cs-image-system-3/blob/develop/docs/DESIGN.md)
   (N17, N23, the bake-time-only contract).
-- Tests: [tests/](tests) -- block ordering and manifest parsing.
+- Tests: [tests/](tests) -- block ordering, manifest parsing and the
+  surface; [the repository's tests](../../tests) -- the golden and the
+  proofs carried from cs-image-system.
