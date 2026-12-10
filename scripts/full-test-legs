@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Mykel Alvis <mykelalvis@infrastructurebuilder.org>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+"""The legs of `just full-test` beyond `just test`, each said as it runs and
+judged as passed or FAILED; the exit status is 1 when any leg failed.
+Carried from the Okta plugin's repository, its starter leg left there and
+its low end's install rewritten for this one.
+
+The low end of the ranges: a fresh environment and one install into it,
+`uv pip install --resolution lowest-direct` from both indexes, in the form
+`scripts/installable` holds as INDEX_FORM (TestPyPI first, PyPI for the
+rest), naming the plugin from this checkout, each of its own requirements
+on the system as an argument of its own (so that `lowest-direct` takes the
+contract, the kit and the Terraform library to their floors: a requirement
+reached only through the plugin would be taken at its newest), and every
+requirement of the root manifest's `dev` and `index-pins` groups but the
+plugin's own name. The plugin carries no test extra, and the tests' floors
+are the system's `.dev` releases, which only TestPyPI holds. Wheels only,
+but for the plugin itself, built from this checkout: a range's floor that
+this Python reaches only by building a source distribution may no longer
+build (PyYAML 6.0, the plugin's floor, does not on Python 3.13), and the
+lowest release with a wheel for this Python is the lowest that installs
+here. The leg says
+the versions it installed of the contract, the kit and the Terraform
+library, then runs the plugin's own tests under the strict session and its
+surface self-check.
+
+The high end of the ranges: a copy of this checkout without its uv.lock,
+resolved afresh to the NEWEST releases the ranges allow (`uv lock
+--refresh` in the copy: the SDK, the system's `.dev` line, which
+pyproject.toml's floors admit, and every third-party name), synced into
+the copy's own environment; then the type check, the surface check and
+every test with the golden, as `just test` runs them. The checkout's
+uv.lock is never written. `just test` runs against that lock, so a run
+is the same on every machine but only as new as the lock; this leg says
+which of the system's names the lock is behind, and `just lock-upgrade`
+moves it.
+"""
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGES = ("packer-plugin",)
+SYSTEM = "cs-image-system-"
+# what the high end's copy leaves behind: the environment, the lock, and what is built or cached
+NOT_COPIED = shutil.ignore_patterns(".git", ".venv", "dist", ".pytest_cache", ".ruff_cache", "__pycache__", "uv.lock")
+_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+
+def say(line: str) -> None:
+    print(f"full-test: {line}", flush=True)
+
+
+def run(cmd: list[str], **kw) -> int:
+    say("$ " + " ".join(cmd))
+    return subprocess.run(cmd, **kw).returncode
+
+
+def index_form() -> list[str]:
+    """The index flags of a release's install, as scripts/installable holds them (one source)."""
+    loader = importlib.machinery.SourceFileLoader("packer_installable", str(ROOT / "scripts" / "installable"))
+    spec = importlib.util.spec_from_loader("packer_installable", loader)
+    assert spec is not None
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return list(module.INDEX_FORM)
+
+
+def _manifest(path: Path) -> dict:
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def _name(requirement: str) -> str:
+    match = _NAME.match(requirement)
+    return match.group(1).lower().replace("_", "-") if match else ""
+
+
+def low_end_requirements() -> tuple[list[str], list[str]]:
+    """What the low end installs, and the system's names among the plugins' own requirements."""
+    own: list[str] = []
+    members: set[str] = set()
+    reqs: list[str] = []
+    for p in PACKAGES:
+        manifest = _manifest(ROOT / "packages" / p / "pyproject.toml")["project"]
+        members.add(_name(manifest["name"]))
+        reqs.append(str(ROOT / "packages" / p))
+        own += [r for r in manifest.get("dependencies", []) if _name(r).startswith(SYSTEM)]
+    reqs += own
+    groups = _manifest(ROOT / "pyproject.toml").get("dependency-groups", {})
+    for group in ("dev", "index-pins"):
+        reqs += [r for r in groups.get(group, []) if isinstance(r, str) and _name(r) not in members]
+    return reqs, [_name(r) for r in own]
+
+
+def low_end() -> bool:
+    with tempfile.TemporaryDirectory(prefix="csis-packer-low-") as td:
+        venv = Path(td) / "venv"
+        env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+        if run(["uv", "venv", "-q", "--python", "3.13", str(venv)], env=env):
+            return False
+        py = str(venv / "bin" / "python")
+        reqs, own = low_end_requirements()
+        built_here = [_name(_manifest(ROOT / "packages" / p / "pyproject.toml")["project"]["name"]) for p in PACKAGES]
+        wheels_only = ["--only-binary", ":all:", *[f for n in built_here for f in ("--no-binary", n)]]
+        if run(["uv", "pip", "install", "-q", "--python", py, "--resolution", "lowest-direct", *index_form(),
+                *wheels_only, *reqs], env=env):
+            return False
+        versions = subprocess.run(
+            [py, "-c", "import sys\nfrom importlib.metadata import version\n"
+                       "print('; '.join(f'{n} {version(n)}' for n in sys.argv[1:]))", *own],
+            env=env, capture_output=True, text=True)
+        if versions.returncode:
+            say(versions.stderr.strip())
+            return False
+        say("installed at the low end: " + versions.stdout.strip())
+        tests = [str(ROOT / "packages" / p / "tests") for p in PACKAGES]
+        ok = run([py, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-c", str(ROOT / "pyproject.toml"),
+                  "--rootdir", str(ROOT), *tests], env=env, cwd=ROOT) == 0
+        for p in PACKAGES:
+            ok = run([py, "-m", "cs_image_system.base.surface", "check", f"packages/{p}/src"], env=env,
+                     cwd=ROOT) == 0 and ok
+        return ok
+
+
+def system_versions(lock: Path) -> dict[str, str]:
+    """The system's names in a lock and the release each is locked at."""
+    packages = tomllib.loads(lock.read_text(encoding="utf-8")).get("package", [])
+    return {p["name"]: p["version"] for p in packages if p["name"].startswith(SYSTEM) and "version" in p}
+
+
+def high_end() -> bool:
+    with tempfile.TemporaryDirectory(prefix="csis-packer-high-") as td:
+        copy = Path(td) / "workspace"
+        shutil.copytree(ROOT, copy, ignore=NOT_COPIED)
+        env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT")}
+        if run(["uv", "lock", "--refresh"], env=env, cwd=copy):
+            return False
+        if run(["uv", "sync", "--locked", "--all-extras"], env=env, cwd=copy):
+            return False
+        newest, locked = system_versions(copy / "uv.lock"), system_versions(ROOT / "uv.lock")
+        behind = sorted(f"{n} {locked.get(n, 'absent')} -> {v}" for n, v in newest.items() if locked.get(n) != v)
+        say("uv.lock holds the newest releases the ranges allow" if not behind else
+            "uv.lock is behind the newest releases (`just lock-upgrade` moves it): " + "; ".join(behind))
+        checks = [["uv", "run", "--no-sync", "pyright"]]
+        checks += [["uv", "run", "--no-sync", "python", "-m", "cs_image_system.base.surface", "check",
+                    f"packages/{p}/src"] for p in PACKAGES]
+        checks.append(["uv", "run", "--no-sync", "pytest", "-q", "-p", "no:cacheprovider"])
+        return all([run(cmd, env=env, cwd=copy) == 0 for cmd in checks])
+
+
+LEGS = (("the low end of the ranges: the plugin's own tests and self-check", low_end),
+        ("the high end of the ranges, resolved afresh: the type check, the self-check, every test and the golden",
+         high_end))
+
+
+def main() -> int:
+    failed = []
+    for name, leg in LEGS:
+        say(f"{name} ...")
+        ok = leg()
+        say(f"{name}: {'passed' if ok else 'FAILED'}")
+        if not ok:
+            failed.append(name)
+    say("passed" if not failed else "FAILED: " + "; ".join(failed))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
