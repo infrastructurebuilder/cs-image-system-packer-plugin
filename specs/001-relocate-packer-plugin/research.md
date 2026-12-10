@@ -19,17 +19,21 @@ why, and what else was weighed.
 (`release 0.1.22.dev1`, tag `v0.1.22.dev1`), provided that, when the
 cut is taken, `packages/packer-plugin` and the shared golden's
 `pckr-docker` folders are still the same at HERE's `develop` as at
-that tag. On 2026-12-10 they are: `git diff v0.1.22.dev1 develop` over
-those paths is empty. If HERE changes either before the cut is taken,
-the cut moves to HERE's newest release tag whose copy equals
+that tag, apart from version-only commits to the copy's manifest,
+which FR-018 records and does not carry. On 2026-12-10 (`develop` at
+`cb776580`) the golden folders are the same, and the copy differs
+only by `2fd66f49`, which moves the kit pin to 0.2.12: a version-only
+commit. If HERE makes any other change to either before the cut is
+taken, the cut moves to HERE's newest release tag whose copy equals
 `develop`'s; if no release carries `develop`'s copy, the work stops
 and asks the operator.
 
 Moved 2026-12-10, as this decision provides, from `v0.1.19.dev1`
 (`f2afea56`), the cut first chosen on 2026-12-07: after that tag HERE
 changed the copy's README (its specification 020, `b73fbc68`) and
-released three times; at `v0.1.22.dev1` the copy and the 24 golden
-files equal `develop`'s.
+released three times; at `v0.1.22.dev1` the 24 golden files equal
+`develop`'s, and the copy differs from it only by version-only
+commits.
 
 **Rationale**: a release commit is a copy that was published (0.1.22.dev1
 is on TestPyPI), so the golden read (R6) compares this repository's
@@ -278,11 +282,11 @@ no test of wording here; HERE's own case keeps the words.
 | 3 | `tests/test_docker_and_cloud_world_helpers.py:26` | `test_a_docker_builds_record_and_manifest_read_as_dockers` | `tests/test_docker_builds.py` | rewritten: its part that is the plugin's (a Packer manifest at the builder's block path reads, through the docker runtime, as the build's image id) over this fixture; its part about the meta-state's build record is the engine's and the docker family's, and stays HERE's |
 | 4 | `tests/test_encrypt_anywhere.py:168` | `test_the_admin_key_provisioner_carries_the_ciphertext` | `tests/test_bake_provisioners.py` | carried (a unit of `bake_provisioners.admin_user_commands`), its ciphertext made with the kit's helpers |
 | 5 | `tests/test_output_image_name.py:176` | `test_an_images_entry_names_its_builds_and_the_deferred_lookup` | `tests/test_docker_builds.py` | rewritten over this fixture: an images entry's `output_image_name` template gives `PackerDockerImageBuilder._final_name` and the runtime's deferred lookup pattern |
-| 6 | `tests/test_committed_files.py:116` | `test_packers_manifest_is_run_local` | `tests/test_docker_builds.py` | carried over this fixture: the plugin's `MANIFEST_FILENAME` equals the contract's `PACKER_MANIFEST_FILENAME`, and the run's `generated/.gitignore` lists it |
-| 7 | `tests/test_container_runtime.py:131` | `test_a_packer_manifest_of_a_docker_build_is_read_as_the_image_id` | `tests/test_docker_builds.py` | carried over this fixture with the docker family's published stubs |
-| 8, 9 | `tests/test_container_runtime.py:260`, `:261` | `test_the_packer_plugin_registers_packer_docker` | `tests/test_words.py` | carried, and widened by US2 scenario 2: the bare word, the qualified word and each of the three older keys load as the one builder, each older key with its one line naming `packer` |
+| 6 | `tests/test_committed_files.py:143` | `test_packers_manifest_is_run_local` | `tests/test_docker_builds.py` | carried over this fixture: the plugin's `MANIFEST_FILENAME` equals the contract's `PACKER_MANIFEST_FILENAME`, and the run's `generated/.gitignore` lists it |
+| 7 | `tests/test_container_runtime.py:132` | `test_a_packer_manifest_of_a_docker_build_is_read_as_the_image_id` | `tests/test_docker_builds.py` | carried over this fixture with the docker family's published stubs |
+| 8, 9 | `tests/test_container_runtime.py:261`, `:262` | `test_the_packer_plugin_registers_packer_docker` | `tests/test_words.py` | carried, and widened by US2 scenario 2: the bare word, the qualified word and each of the three older keys load as the one builder, each older key with its one line naming `packer` |
 | 10 | `tests/test_package_sources.py:197` | the helper `_settle_with`, used by four cases (`test_a_retired_debian_base_settles_onto_the_archive_first_even_with_no_update_policy`, `..._before_its_update_policy`, `test_a_retired_debian_instance_settles_onto_the_archive_before_its_modifications`, `test_a_retired_debian_container_has_its_archive_before_the_runtime_installs_sudo_and_python3`) | `tests/test_bake_provisioners.py` | rewritten as a unit of `bake_provisioners.settle_provisioner`: an OS builder's package-source lines run after the first-boot wait and before the runtime's own settle, bracketed by `SOURCES_WITHOUT_SUDO` and `SOURCES_SUDO_RESTORED`, and nothing after the settle step moves. Which Debian versions are retired, and what lines they get, is the default-os plugin's and stays HERE's |
-| 11 | `tests/test_version_checks.py:67`, `:91` (the `packer` entries; no import of the plugin: the checker is reached through the registry) | `test_a_checker_is_found_by_name_then_type_then_the_generic_default`, `test_each_checker_reads_its_tools_version_and_judges_the_requirement` | `tests/test_version_check.py` | carried, the `packer` entries alone: over the installed plugins' registry, the engine's `version_checker_for` gives the plugin's `PackerVersionChecker` (the class itself, not its name) for the name `packer` and for the type `packer`; and `check_single_version`, over a fake `packer` on the test's own path, reads the version it prints, passes a requirement that version meets and returns one error for one it does not. The lookup order, the other tools' checkers and the fixture's requirements are the core's and stay HERE's |
+| 11 | `tests/test_version_checks.py:68`, `:92` (the `packer` entries; no import of the plugin: the checker is reached through the registry) | `test_a_checker_is_found_by_name_then_type_then_the_generic_default`, `test_each_checker_reads_its_tools_version_and_judges_the_requirement` | `tests/test_version_check.py` | carried, the `packer` entries alone: over the installed plugins' registry, the engine's `version_checker_for` gives the plugin's `PackerVersionChecker` (the class itself, not its name) for the name `packer` and for the type `packer`; and `check_single_version`, over a fake `packer` on the test's own path, reads the version it prints, passes a requirement that version meets and returns one error for one it does not. The lookup order, the other tools' checkers and the fixture's requirements are the core's and stay HERE's |
 
 So SC-003's count is eleven of eleven proven here, zero removed.
 HERE's own cases stay where they are until cs-image-system's own

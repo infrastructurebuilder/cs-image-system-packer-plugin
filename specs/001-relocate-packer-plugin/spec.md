@@ -389,7 +389,7 @@ token in the repository or its secrets and none used for the upload.
   change that repository makes to its copy MUST be carried here, with
   its history, before this repository's next release. A commit there
   that moves only the copy's version or its pins on the system's own
-  packages (that repository's release commits) is recorded and not
+  packages (for example that repository's release commits) is recorded and not
   carried: this repository's manifest states its own version and
   ranges. A change found while this specification is open is carried
   on this specification's kept branch, as tasks appended to its

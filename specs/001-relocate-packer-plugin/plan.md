@@ -111,7 +111,7 @@ branch kept; the six conditions of done (below).
 | Plugin's own test files and cases | 2 files, 6 cases | 3 files, 8 cases | `test_keeps_to_the_surface.py` added (2 cases): the surface check over the tests, as every plugin repository has it (VI). |
 | Repository tests (`tests/`) | none here | the golden and the command line (3 cases), the eleven carried proofs (about 14 cases, some parametrized), the word forms (5 or more), the release tooling (about 45 cases, carried from the Okta repository, their word assertions rewritten) | The carried proofs leave HERE's suite when cs-image-system's own specification removes them, so the system as a whole does not grow; the tooling tests are what a release from a repository of its own needs, and are the Okta repository's, renamed. |
 | Tooling lines (scripts, workflows, harness) | none here | about 700 (`installable` 193, `release` about 190, `full-test-legs` about 100, workflows about 140, harness and regen about 80) | A repository that releases needs them; each is the Okta repository's, with its names changed and its token path removed. |
-| Public surface the plugin uses | contract, kit, Terraform library (31 import lines) | the same 31 | unchanged; the surface check is the evidence |
+| Public surface the plugin uses | contract, kit, Terraform library (35 import lines, 4 of them type-only) | the same 35 | unchanged; the surface check is the evidence |
 | Dependencies of the plugin | 7 | 7 | two exact pins become ranges |
 
 ### Statements this change makes false (Principle X)
@@ -137,8 +137,8 @@ it):
 
 - the package itself, `packages/packer-plugin/`;
 - `pyproject.toml`: the `cs-image-system` meta-package's exact pin
-  (line 34), the workspace source (114), `testpaths` (226) and the
-  pyright paths (249, 352);
+  (line 34), the workspace source (120), `testpaths` (232) and the
+  pyright paths (255, 362), lines as at the cut;
 - `packages/docker-plugin/pyproject.toml`: the `test` extra's exact pin
   (line 41);
 - the release script's test (`tests/test_release_script.py`), which
