@@ -95,9 +95,9 @@ the tag recorded in `tasks.md`. I don't know how long this will take:
 it makes one request to GitHub for each of the 24 files.
 
 ```zsh
-# Q3 -- box 4 of 16 -- v2
+# Q3 -- box 4 of 16 -- v3
 export GH_PAGER=cat
-CUT=v0.1.19.dev1
+CUT=v0.1.22.dev1
 R=infrastructurebuilder/cs-image-system-3
 S=$(mktemp -d)
 cd /Volumes/MiniSSD/git/Work/Lynker/cs-image-system-packer-plugin
@@ -117,7 +117,7 @@ base 0, instance 0`) or only differences each of which `tasks.md`
 records with its cause. `diff` compares contents, not file modes.
 
 v2: `files read:` prints the bare number (macOS pads the count `wc`
-gives).
+gives). v3: the cut moved to `v0.1.22.dev1` (research R1, 2026-12-10).
 
 ## Q4. The history reaches back, on the kept branch (US1 scenario 3, SC-006)
 
@@ -140,7 +140,7 @@ Expected: each of the three files' oldest line is `74e8fd7c`'s
 counterpart, dated 2026-09-16 (filter-repo rewrites the hashes; the
 date and subject are HERE's): each file is followed back through its
 rename ([research R2](research.md#r2-carrying-the-history)).
-`commits on the kept branch:` says 94 or more; the fetch prints
+`commits on the kept branch:` says 100 or more; the fetch prints
 nothing; and the last line names
 `origin/feature/001-relocate-packer-plugin`. Walked before the
 history's first push (T025), the last line names no branch, and that
@@ -204,17 +204,17 @@ compared with T030's record instead of being left unstated.
 ## Q7. A change HERE made after the cut (FR-018)
 
 ```zsh
-# Q7 -- box 8 of 16 -- v2
+# Q7 -- box 8 of 16 -- v3
 export GH_PAGER=cat
 R=infrastructurebuilder/cs-image-system-3
-gh api "repos/${R}/commits?sha=develop&path=packages/packer-plugin&since=2026-12-06T20:06:30Z" --jq '.[] | "\(.sha) \(.commit.author.date) \(.commit.message | split("\n")[0])"' | while read -r sha rest; do
+gh api "repos/${R}/commits?sha=develop&path=packages/packer-plugin&since=2026-12-10T11:30:57Z" --jq '.[] | "\(.sha) \(.commit.author.date) \(.commit.message | split("\n")[0])"' | while read -r sha rest; do
   print -r -- "${sha[1,8]} ${rest}"
   gh api "repos/${R}/commits/${sha}" --jq '.files[] | select(.filename | startswith("packages/packer-plugin/")) | "    \(.filename) +\(.additions) -\(.deletions)"'
 done
 ```
 
-`since` is the cut commit's date in UTC (`f2afea56`, 2026-12-06
-14:06:30 -06:00); if the cut moved, use the date `tasks.md` records.
+`since` is the cut commit's date in UTC (`d3e539f1`, 2026-12-10
+05:30:57 -06:00); if the cut moved, use the date `tasks.md` records.
 `since` is inclusive, so the cut commit itself is listed: it is the
 cut, already here.
 
@@ -234,7 +234,8 @@ listed commit is one of three kinds, and `tasks.md` records which:
 
 v2: lists, under each commit, the files it changed in the path, so a
 version-only commit can be told from a change; the text says which
-commits are recorded and which are carried.
+commits are recorded and which are carried. v3: the cut moved to
+`v0.1.22.dev1` (research R1, 2026-12-10), and `since` with it.
 
 ## Q8. No link leaves the repository by a relative path (FR-014, SC-007)
 

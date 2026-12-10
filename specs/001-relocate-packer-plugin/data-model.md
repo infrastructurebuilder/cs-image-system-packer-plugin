@@ -17,7 +17,7 @@ the states the release passes through.
 | entry point | group `cs_image_system.plugins.image`, name `packer_plugin`, value `cs_image_system.packer_plugin.main:initialize` | unchanged |
 | registered words | `packer`; older keys `packer-ebs`, `packer-gce`, `packer-docker`; the version checker of the `packer` executable | unchanged; each older key still logs its one line naming `packer` |
 | version | `0.2.0` from the move | never one either index listed (FR-010) |
-| system dependencies | contract `>=0.5,<0.6`, base `>=0.2.8,<0.3`, hashicorp-utils `>=0.2.7,<0.3` | ranges only (FR-004; [research R4](research.md#r4-the-plugins-own-dependencies)) |
+| system dependencies | contract `>=0.5,<0.6`, base `>=0.2.11,<0.3`, hashicorp-utils `>=0.2.8,<0.3` | ranges only (FR-004; [research R4](research.md#r4-the-plugins-own-dependencies)) |
 | sources | 7 modules, 1,482 lines at the cut | byte-identical to the cut, except a meaning written on each field the builder declares itself, which the reference's table is generated from (FR-003, FR-014) |
 
 ## The cut
@@ -25,8 +25,8 @@ the states the release passes through.
 | Field | Value |
 | --- | --- |
 | repository | cs-image-system-3 |
-| commit | `f2afea56`, tag `v0.1.19.dev1` (or as [research R1](research.md#r1-the-cut) moves it) |
-| paths carried | `packages/packer-plugin` (94 commits) |
+| commit | `d3e539f1`, tag `v0.1.22.dev1` (or as [research R1](research.md#r1-the-cut) moves it) |
+| paths carried | `packages/packer-plugin` (100 commits) |
 | history kept on | the kept branch `feature/001-relocate-packer-plugin`, pushed and never deleted; `develop` holds the carried files as the squash commit (FR-002, SC-006) |
 | recorded in | this specification's `tasks.md` |
 

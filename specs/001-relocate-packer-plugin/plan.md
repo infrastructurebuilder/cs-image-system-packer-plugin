@@ -7,8 +7,8 @@
 ## Summary
 
 Carry `packages/packer-plugin` out of cs-image-system-3 ("HERE") with
-its 94 commits of history, cut at HERE's release `v0.1.19.dev1`
-(`f2afea56`), into this repository at the same path, changing no
+its 100 commits of history, cut at HERE's release `v0.1.22.dev1`
+(`d3e539f1`), into this repository at the same path, changing no
 behaviour: the only source change is a written meaning on each field
 the builder declares, from which the configuration reference's field
 table is generated (clarified 2026-12-07). Around it, build the Okta
@@ -37,11 +37,11 @@ Research: [research.md](research.md). Design:
 **Language/Version**: Python 3.13 (`requires-python = ">=3.13"`, as at the cut)
 
 **Primary Dependencies**: the plugin: `cs-image-system-contract>=0.5,<0.6`,
-`cs-image-system-base>=0.2.8,<0.3`, `cs-image-system-hashicorp-utils>=0.2.7,<0.3`,
+`cs-image-system-base>=0.2.11,<0.3`, `cs-image-system-hashicorp-utils>=0.2.8,<0.3`,
 Jinja2, python-hcl2, pydantic, PyYAML (research
 [R4](research.md#r4-the-plugins-own-dependencies)). The tests alone:
 the system's command line and test kit, the docker family and the
-core plugins the fixture declares, `>=0.1.19.dev1,<0.2`, from TestPyPI
+core plugins the fixture declares, `>=0.1.22.dev1,<0.2`, from TestPyPI
 (research [R5](research.md#r5-what-the-tests-take-from-the-index)).
 Tooling: uv, just, hatchling, ruff, pyright, reuse, bump-my-version,
 `git filter-repo` through `uvx` (once, for the cut).
@@ -129,7 +129,7 @@ branch kept; the six conditions of done (below).
 | the same, lines 283 to 287 and 329 to 331 | "This repository's shared golden, under `tests/fixtures/golden/generated`, holds the docker bakes alone (`pckr-docker`), since the AWS family moved"; "this repository's fixture, since the AWS family moved, holds `pckr-docker` alone, in `tests/fixtures/config/cfg/image-builders.yml`" | `tests/golden/generated` and `tests/fixture/cfg/image-builders.yml`, and what each holds here |
 | the same, lines 780 to 787 and 951 | "The repository's tests cover the emission itself: the golden tree under `tests/fixtures/golden/generated` ..., the assertion enforcement, the local bundle, the GCE parity, and the encrypted-key emission"; "Tests: `tests/` -- block ordering and manifest parsing" | what `tests/` proves here (the golden, the proofs of research [R7](research.md#r7-every-proof-here-holds-of-the-plugin-fr-009), the surface); for the assertion enforcement, the local bundle and the GCE parity, the repository whose tests prove each, by URL, or the phrase dropped with its reason recorded |
 | the same, throughout | nothing says how the plugin is built, tested, installed or released: at the cut the system's repository did all four | one paragraph: the five `just` targets, `docs/RELEASING.md`, and FR-015's install words; no version number in it |
-| `packages/packer-plugin/pyproject.toml` (carried) | `[project.urls]` naming HERE; exact pins; version 0.1.19.dev1 | this repository; ranges; 0.2.0 |
+| `packages/packer-plugin/pyproject.toml` (carried) | `[project.urls]` naming HERE; exact pins; version 0.1.22.dev1 | this repository; ranges; 0.2.0 |
 
 **In cs-image-system-3, owed by its own specification (FR-017), not
 made here** (measured at `df272dba`: 26 files outside the package name

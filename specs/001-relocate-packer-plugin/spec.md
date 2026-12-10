@@ -473,7 +473,11 @@ token in the repository or its secrets and none used for the upload.
   plugin moves as it stands at the cut. If 018 has landed, it moves as
   018 left it; if not, the plugin's later use of 018's image kind is a
   specification of this repository, and a change 018 makes to the
-  system's copy after the cut is carried here (FR-018).
+  system's copy after the cut is carried here (FR-018). 2026-12-10:
+  018 has landed (released in 0.1.22.dev1), so the plugin moves as
+  018 left it; 018 changed none of the plugin's sources, only the
+  docker family's layout, which this repository's tests take from the
+  index.
 - **The fixture's groups and users are the core's POSIX identity's**,
   as the families' fixtures are, so the tests need no identity plugin
   beyond the core's.

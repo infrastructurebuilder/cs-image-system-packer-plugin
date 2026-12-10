@@ -22,8 +22,8 @@ the plugin is the same after the move as at the cut (FR-001, FR-003).
 | Of the system | Allowed |
 | --- | --- |
 | `cs_image_system.contract` | yes, by the range `>=0.5,<0.6` |
-| `cs_image_system.base` (the kit) | yes, within its declared surfaces, by `>=0.2.8,<0.3` |
-| `cs_image_system.hashicorp_utils` | yes, within its declared surfaces, by `>=0.2.7,<0.3` |
+| `cs_image_system.base` (the kit) | yes, within its declared surfaces, by `>=0.2.11,<0.3` |
+| `cs_image_system.hashicorp_utils` | yes, within its declared surfaces, by `>=0.2.8,<0.3` |
 | `cs_image_system.engine` | no |
 | any other plugin, a runtime included | no |
 
@@ -36,6 +36,6 @@ sources (and the plugin's own tests) to this (Constitution VI).
 The `dev` and `index-pins` groups of the root manifest only, never the
 plugin's own manifest ([research R5](../research.md#r5-what-the-tests-take-from-the-index)):
 the command line and its test kit, the docker runtime, and the core
-plugins the fixture declares, each by the range `>=0.1.19.dev1,<0.2`;
+plugins the fixture declares, each by the range `>=0.1.22.dev1,<0.2`;
 and, in `index-pins`, the Terraform roots library the docker runtime
-takes, which is on the SDK's own line (`>=0.2.7,<0.3`).
+takes, which is on the SDK's own line (`>=0.2.8,<0.3`).

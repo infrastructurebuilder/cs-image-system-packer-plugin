@@ -15,17 +15,23 @@ why, and what else was weighed.
 
 ## R1. The cut
 
-**Decision**: the cut is HERE's release commit `f2afea56`
-(`release 0.1.19.dev1`, tag `v0.1.19.dev1`), provided that, when the
+**Decision**: the cut is HERE's release commit `d3e539f1`
+(`release 0.1.22.dev1`, tag `v0.1.22.dev1`), provided that, when the
 cut is taken, `packages/packer-plugin` and the shared golden's
 `pckr-docker` folders are still the same at HERE's `develop` as at
-that tag. On 2026-12-07 they are: `git diff v0.1.19.dev1 develop` over
+that tag. On 2026-12-10 they are: `git diff v0.1.22.dev1 develop` over
 those paths is empty. If HERE changes either before the cut is taken,
 the cut moves to HERE's newest release tag whose copy equals
 `develop`'s; if no release carries `develop`'s copy, the work stops
 and asks the operator.
 
-**Rationale**: a release commit is a copy that was published (0.1.19.dev1
+Moved 2026-12-10, as this decision provides, from `v0.1.19.dev1`
+(`f2afea56`), the cut first chosen on 2026-12-07: after that tag HERE
+changed the copy's README (its specification 020, `b73fbc68`) and
+released three times; at `v0.1.22.dev1` the copy and the 24 golden
+files equal `develop`'s.
+
+**Rationale**: a release commit is a copy that was published (0.1.22.dev1
 is on TestPyPI), so the golden read (R6) compares this repository's
 emission with what a released system writes, and the test dependencies
 (R5) can take exactly that release as their floor. The AWS family's
@@ -46,7 +52,7 @@ with `--allow-unrelated-histories`. The package keeps its path,
 --follow` and `git blame` answer from the first commit, on that
 branch.
 
-Measured: 94 commits touch `packages/packer-plugin`, the first being
+Measured (at `v0.1.22.dev1`): 100 commits touch `packages/packer-plugin`, the first being
 `74e8fd7c` (2026-09-16, HERE's initial public commit), and the three
 renames inside it (`packer_ebs_builder.py` to
 `packer_image_builder.py`, `043df125`, 2026-11-05; `v2_provisioners.py`
@@ -62,7 +68,7 @@ Google Cloud family's carried tests do. Their history stays HERE's.
 **Where the history lives**: on the kept branch, not on `develop`
 (clarified 2026-12-07). The constitution finishes a feature branch by
 a squash-merge, so `develop`, `main` and the release's tag hold the
-carried files as one commit, and the 94 commits stay reachable from
+carried files as one commit, and the 100 commits stay reachable from
 `feature/001-relocate-packer-plugin`, which is pushed and never
 deleted. The AWS family's repository shows the same: its `develop` has
 one commit on `packages/aws-runtime-plugin`, and its first carried
@@ -125,8 +131,8 @@ the versions it is proven with at the cut:
 | Name | At the cut | Here |
 | --- | --- | --- |
 | `cs-image-system-contract` | `>=0.5,<0.6` | `>=0.5,<0.6` (unchanged) |
-| `cs-image-system-base` | `==0.2.8` | `>=0.2.8,<0.3` |
-| `cs-image-system-hashicorp-utils` | `==0.2.7` | `>=0.2.7,<0.3` |
+| `cs-image-system-base` | `==0.2.11` | `>=0.2.11,<0.3` |
+| `cs-image-system-hashicorp-utils` | `==0.2.8` | `>=0.2.8,<0.3` |
 | `Jinja2`, `python-hcl2`, `pydantic`, `PyYAML` | ranges | unchanged |
 
 Its version becomes 0.2.0 (R9) and its `[project.urls]` name this
@@ -156,7 +162,7 @@ plugin; rejected.
 
 **Decision**: the root's `dev` group names, by the range of the
 system's line with the cut's release as its floor
-(`>=0.1.19.dev1,<0.2`): `cs-image-system-system[testing]` (the command
+(`>=0.1.22.dev1,<0.2`): `cs-image-system-system[testing]` (the command
 line and its test kit), `cs-image-system-docker-plugin` (the runtime
 the fixture bakes on), and the core plugins the fixture declares
 (`ansible`, `bash-mod`, `default-os`, `local-state`,
@@ -165,7 +171,7 @@ the fixture bakes on), and the core plugins the fixture declares
 reached only through another, so the TestPyPI sources apply to them:
 `cs-image-system-engine`, by the same range, and
 `cs-image-system-tofu-roots`, which the docker family takes and which
-is on the SDK's own line, by `>=0.2.7,<0.3` (0.2.7 at the cut; the
+is on the SDK's own line, by `>=0.2.8,<0.3` (0.2.8 at the cut; the
 system's range would match none of its versions). Every name of the
 system comes
 from TestPyPI and every third-party name from PyPI, both indexes
@@ -191,7 +197,9 @@ repository's manifest explains).
 **Alternatives considered**: the docker family's `test` extra (pins
 this plugin; rejected); a stand-in runtime written here (more code to
 prove the same; rejected; the docker family already ships its daemon
-stubs, `cs_image_system.docker_runtime.testing`, since 0.1.11).
+stubs, `cs_image_system.docker.testing`; `cs_image_system.docker_runtime.testing`
+until HERE's specification 018 split the plugin by concern, released
+in 0.1.22.dev1).
 
 ## R6. The fixture, the golden and the read against the shared golden
 
@@ -420,7 +428,7 @@ answer is recorded with the release.
 
 A commit that moved only the copy's version or its pins on the
 system's own packages is recorded and not carried: HERE's release
-commits do exactly that each time (the cut's own, `f2afea56`, changed
+commits do exactly that each time (the cut's own, `d3e539f1`, changed
 one line of the copy's manifest), and this repository's manifest
 states its own version and ranges. Any other change is carried here by
 the same filter as R2, over the range since the last carried commit,
