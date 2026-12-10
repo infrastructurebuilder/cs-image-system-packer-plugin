@@ -25,8 +25,8 @@ which FR-018 records and does not carry. On 2026-12-10 (`develop` at
 only by `2fd66f49`, which moves the kit pin to 0.2.12: a version-only
 commit. If HERE makes any other change to either before the cut is
 taken, the cut moves to HERE's newest release tag whose copy equals
-`develop`'s; if no release carries `develop`'s copy, the work stops
-and asks the operator.
+`develop`'s apart from version-only commits; if no release carries
+`develop`'s copy, the work stops and asks the operator.
 
 Moved 2026-12-10, as this decision provides, from `v0.1.19.dev1`
 (`f2afea56`), the cut first chosen on 2026-12-07: after that tag HERE
@@ -148,7 +148,8 @@ constitution's last workflow rule says).
 
 The plugin imports, at the cut, the contract (15 import lines), the kit
 (`cs_image_system.base`, 12) and the Terraform library
-(`cs_image_system.hashicorp_utils`, 4), and nothing else of the
+(`cs_image_system.hashicorp_utils`, 4), and 4 more under
+`TYPE_CHECKING` (kit 2, contract 2), and nothing else of the
 system: no engine, no other plugin. `just surface-check` and
 `packages/packer-plugin/tests/test_keeps_to_the_surface.py` hold it so
 (Constitution VI, FR-004).
@@ -156,10 +157,13 @@ system: no engine, no other plugin. `just surface-check` and
 **Rationale**: FR-004 asks for ranges, none exact. A floor below the
 cut's pins would admit releases the plugin was never run with; the
 low end of `full-test` proves the floors chosen. Lowering a floor
-later is a change no user has asked for.
+later is a change no user has asked for. The contract's floor stays
+`>=0.5`, as every other dependent of the contract writes it: the low
+end of `full-test` proves it, or T023 raises it.
 
 **Alternatives considered**: the docker family's floors
-(`base>=0.2.4`, `hashicorp-utils>=0.2.3`), lower but unproven for this
+(`hashicorp-utils>=0.2.3`; its `base` floor is `>=0.2.11`, as here),
+lower but unproven for this
 plugin; rejected.
 
 ## R5. What the tests take from the index
@@ -275,14 +279,14 @@ the plugin without importing it (row 11). A case that asserted words
 is rewritten to assert the behaviour, because Constitution IX allows
 no test of wording here; HERE's own case keeps the words.
 
-| # | HERE (at the cut) | Case | Here | How |
+| # | HERE (at the cut; the line importing the plugin, or for row 11 the case's definition) | Case | Here | How |
 | ---: | --- | --- | --- | --- |
 | 1 | `tests/test_bake_sources.py:195` | `test_an_image_variable_packer_cannot_take_is_refused` | `tests/test_packer_variables.py` | rewritten (a unit of `packer_builder.image_packer_variable`): each of the two inputs HERE's case refuses (a value that is a list; a name Packer cannot take) raises `ValueError`, and an input Packer can take is not refused. HERE's case also matches each message's words and the image's name in it; those are not asserted here (IX) |
 | 2 | `tests/test_bake_sources.py:241` | `test_a_packer_string_default_is_quoted_and_the_version_variable_says_what_it_emits` | `tests/test_packer_variables.py` | rewritten over this fixture's emission: every `*-vars.pkr.hcl` the builder writes, parsed, declares `base_image_version` with the `BASE_IMAGE_VERSION` environment lookup as its default and no literal one. HERE's case read the module's source text for that (IX). Its three assertions on `hashicorp_utils.packer_variable`'s rendering are the Terraform library's and stay HERE's |
 | 3 | `tests/test_docker_and_cloud_world_helpers.py:26` | `test_a_docker_builds_record_and_manifest_read_as_dockers` | `tests/test_docker_builds.py` | rewritten: its part that is the plugin's (a Packer manifest at the builder's block path reads, through the docker runtime, as the build's image id) over this fixture; its part about the meta-state's build record is the engine's and the docker family's, and stays HERE's |
 | 4 | `tests/test_encrypt_anywhere.py:168` | `test_the_admin_key_provisioner_carries_the_ciphertext` | `tests/test_bake_provisioners.py` | carried (a unit of `bake_provisioners.admin_user_commands`), its ciphertext made with the kit's helpers |
 | 5 | `tests/test_output_image_name.py:176` | `test_an_images_entry_names_its_builds_and_the_deferred_lookup` | `tests/test_docker_builds.py` | rewritten over this fixture: an images entry's `output_image_name` template gives `PackerDockerImageBuilder._final_name` and the runtime's deferred lookup pattern |
-| 6 | `tests/test_committed_files.py:143` | `test_packers_manifest_is_run_local` | `tests/test_docker_builds.py` | carried over this fixture: the plugin's `MANIFEST_FILENAME` equals the contract's `PACKER_MANIFEST_FILENAME`, and the run's `generated/.gitignore` lists it |
+| 6 | `tests/test_committed_files.py:145` | `test_packers_manifest_is_run_local` | `tests/test_docker_builds.py` | carried over this fixture: the plugin's `MANIFEST_FILENAME` equals the contract's `PACKER_MANIFEST_FILENAME`, and the run's `generated/.gitignore` lists it |
 | 7 | `tests/test_container_runtime.py:132` | `test_a_packer_manifest_of_a_docker_build_is_read_as_the_image_id` | `tests/test_docker_builds.py` | carried over this fixture with the docker family's published stubs |
 | 8, 9 | `tests/test_container_runtime.py:261`, `:262` | `test_the_packer_plugin_registers_packer_docker` | `tests/test_words.py` | carried, and widened by US2 scenario 2: the bare word, the qualified word and each of the three older keys load as the one builder, each older key with its one line naming `packer` |
 | 10 | `tests/test_package_sources.py:197` | the helper `_settle_with`, used by four cases (`test_a_retired_debian_base_settles_onto_the_archive_first_even_with_no_update_policy`, `..._before_its_update_policy`, `test_a_retired_debian_instance_settles_onto_the_archive_before_its_modifications`, `test_a_retired_debian_container_has_its_archive_before_the_runtime_installs_sudo_and_python3`) | `tests/test_bake_provisioners.py` | rewritten as a unit of `bake_provisioners.settle_provisioner`: an OS builder's package-source lines run after the first-boot wait and before the runtime's own settle, bracketed by `SOURCES_WITHOUT_SUDO` and `SOURCES_SUDO_RESTORED`, and nothing after the settle step moves. Which Debian versions are retired, and what lines they get, is the default-os plugin's and stays HERE's |
@@ -467,11 +471,16 @@ layout of another; rejected).
   they now hold the fact (the configuration reference, the fixture,
   the golden). Its 16 links inside the package stay relative.
 
-  Its two hand-kept tables go (Constitution VIII): the table of fields
-  under "Configuration reference" (line 524 at the cut) gives way to a
-  link to `docs/CONFIGURATION.md`, and the table of the builder's two
-  Packer variables (line 557) to the README's own sentence about them
-  (line 110) and the golden's `*-vars.pkr.hcl`.
+  Its hand-kept tables, counts and version numbers go (Constitution
+  VIII): the table of fields under "Configuration reference" (line 524
+  at the cut) gives way to a link to `docs/CONFIGURATION.md`, and the
+  table of the builder's Packer variables (line 557) to the README's
+  own sentence about them (line 110) and the golden's
+  `*-vars.pkr.hcl`; the tables of service keys, of the image fields
+  the builder reads and of the AWS family's golden files give way to
+  a sentence and links; the failures table stays, its quoted numbers
+  written `<version>` and `<requirement>`; counts are dropped or the
+  things named (T038 lists each).
 
   The statements the move makes false are rewritten (Principle X;
   lines at the cut): where the fixture and the golden are (283 to 287,
@@ -489,7 +498,8 @@ layout of another; rejected).
   cs-image-system's own specification lands installs the copy
   released with it. At the cut it says none of this, because the
   system's repository did all of it. It carries no version number
-  (VIII). Nothing else in it changes.
+  (VIII). Nothing else in it changes, beyond what VIII and X require
+  (T038).
 - **`docs/CONFIGURATION.md`**: the Packer builder's own fields. Its
   prose and examples are taken from HERE's `docs/CONFIGURATION.md`
   section 6 (`cfg/image-builders.yml`, lines 1220 to 1342 at the cut)

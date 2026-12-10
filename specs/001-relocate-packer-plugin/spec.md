@@ -227,9 +227,9 @@ token in the repository or its secrets and none used for the upload.
 - **The carried README links into the system's tree.** It links by
   relative path to the kit's models and the system's configuration
   reference; those links stop resolving here and are rewritten as URLs,
-  or as links to this repository's own documents. Its hand-kept tables
-  of the builder's fields and Packer variables give way to this
-  repository's generated reference (Constitution VIII), and what it
+  or as links to this repository's own documents. Its hand-kept tables,
+  counts and version numbers give way to this repository's generated
+  reference and to links (Constitution VIII), and what it
   says of the system's fixture, golden and tests is rewritten to what
   is true here (FR-016).
 - **The plugin needs a runtime to be shown at all.** It depends on no
@@ -331,9 +331,9 @@ token in the repository or its secrets and none used for the upload.
   cs-image-system's 1.0, published by this repository's own workflow by
   trusted publishing when the release's tag is pushed. No upload token
   is stored in the repository, its secrets or its documents. Before
-  the first tag, the index's record of who may publish the plugin MUST
-  name this repository's workflow; that record is the operator's to
-  set.
+  the first release is published, the index's record of who may
+  publish the plugin MUST name this repository's workflow; that record
+  is the operator's to set.
 - **FR-012**: A release MUST NOT be committed, tagged or published
   unless `full-test` passed for it.
 - **FR-013**: After a tag's push, one command MUST wait until the
@@ -366,9 +366,10 @@ token in the repository or its secrets and none used for the upload.
   among them; correcting them is a wording amendment (1.0.0 to 1.0.1)
   that changes no principle, is recorded in the constitution's own
   record of amendments, and MUST have the operator's approval before it
-  is made (Governance). The specifications index's opening is another;
-  so are the carried README's statements of where its fixture, its
-  golden and its tests are.
+  is made (Governance); if the operator declines it, those statements
+  stand and are recorded as the operator's choice. The specifications
+  index's opening is another; so are the carried README's statements
+  of where its fixture, its golden and its tests are.
 
 **The system and the other repositories**
 
@@ -446,7 +447,8 @@ token in the repository or its secrets and none used for the upload.
 - **SC-007**: Zero links in this repository's documents leave it by a
   relative path; the configuration reference's field table has zero
   differences from what the plugin's models generate; every statement
-  the plan lists as made false here is corrected, and every one owed
+  the plan lists as made false here is corrected, or recorded as
+  declined by the operator (FR-016), and every one owed
   elsewhere is named with its repository.
 
 ## Assumptions
