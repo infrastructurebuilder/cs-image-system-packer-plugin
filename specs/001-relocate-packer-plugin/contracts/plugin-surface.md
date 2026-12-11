@@ -21,7 +21,7 @@ the plugin is the same after the move as at the cut (FR-001, FR-003).
 
 | Of the system | Allowed |
 | --- | --- |
-| `cs_image_system.contract` | yes, by the range `>=0.5,<0.6` |
+| `cs_image_system.contract` | yes, by the range `>=0.5.8,<0.6` (the floor raised at T023: the test kit imports `cs_image_system.contract.image_provider`, first in 0.5.8) |
 | `cs_image_system.base` (the kit) | yes, within its declared surfaces, by `>=0.2.11,<0.3` |
 | `cs_image_system.hashicorp_utils` | yes, within its declared surfaces, by `>=0.2.8,<0.3` |
 | `cs_image_system.engine` | no |

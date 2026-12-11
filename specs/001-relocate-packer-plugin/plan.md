@@ -36,7 +36,7 @@ Research: [research.md](research.md). Design:
 
 **Language/Version**: Python 3.13 (`requires-python = ">=3.13"`, as at the cut)
 
-**Primary Dependencies**: the plugin: `cs-image-system-contract>=0.5,<0.6`,
+**Primary Dependencies**: the plugin: `cs-image-system-contract>=0.5.8,<0.6` (floor raised at T023),
 `cs-image-system-base>=0.2.11,<0.3`, `cs-image-system-hashicorp-utils>=0.2.8,<0.3`,
 Jinja2, python-hcl2, pydantic, PyYAML (research
 [R4](research.md#r4-the-plugins-own-dependencies)). The tests alone:

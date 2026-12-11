@@ -16,11 +16,11 @@ builder needs to bake on the docker runtime, and nothing else:
   a daemon that exists nowhere (`context: csis-fixture-daemon`): the
   harness stubs every daemon call with the docker family's own stubs, so no
   test reaches a daemon;
-- the container base `rh10-container` (`cfg/os-builders.yml`) and the two
+- the container base `rh10-container` (`cfg/os-builders.yml`) and the
   images baked on it, `imgfile-container` and `imgfile-container-chained`
-  (`images/image5.yaml`), the second built from the first, with one bash
-  and one ansible modification (`cfg/mod-builders.yml`, `setup_dask.yml`);
-- the POSIX group `pxgroup` that owns both images and its two personas
+  (`images/image5.yaml`), the second built from the first, with bash and
+  ansible modifications (`cfg/mod-builders.yml`, `setup_dask.yml`);
+- the POSIX group `pxgroup` that owns the images, and its personas
   (`groups/`; synthetic, their keys open nothing), on the POSIX group and
   user builders (`cfg/group-builders.yml`);
 - the local state backend `local-dev` (`cfg/state-backends-3.yml`), the

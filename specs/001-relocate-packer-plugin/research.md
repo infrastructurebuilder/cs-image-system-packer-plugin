@@ -134,7 +134,7 @@ the versions it is proven with at the cut:
 
 | Name | At the cut | Here |
 | --- | --- | --- |
-| `cs-image-system-contract` | `>=0.5,<0.6` | `>=0.5,<0.6` (unchanged) |
+| `cs-image-system-contract` | `>=0.5,<0.6` | `>=0.5.8,<0.6` (raised at T023: the test kit imports `cs_image_system.contract.image_provider`, first in 0.5.8) |
 | `cs-image-system-base` | `==0.2.11` | `>=0.2.11,<0.3` |
 | `cs-image-system-hashicorp-utils` | `==0.2.8` | `>=0.2.8,<0.3` |
 | `Jinja2`, `python-hcl2`, `pydantic`, `PyYAML` | ranges | unchanged |

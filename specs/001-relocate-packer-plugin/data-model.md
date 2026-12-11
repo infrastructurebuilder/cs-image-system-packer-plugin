@@ -17,7 +17,7 @@ the states the release passes through.
 | entry point | group `cs_image_system.plugins.image`, name `packer_plugin`, value `cs_image_system.packer_plugin.main:initialize` | unchanged |
 | registered words | `packer`; older keys `packer-ebs`, `packer-gce`, `packer-docker`; the version checker of the `packer` executable | unchanged; each older key still logs its one line naming `packer` |
 | version | `0.2.0` from the move | never one either index listed (FR-010) |
-| system dependencies | contract `>=0.5,<0.6`, base `>=0.2.11,<0.3`, hashicorp-utils `>=0.2.8,<0.3` | ranges only (FR-004; [research R4](research.md#r4-the-plugins-own-dependencies)) |
+| system dependencies | contract `>=0.5.8,<0.6` (floor raised at T023), base `>=0.2.11,<0.3`, hashicorp-utils `>=0.2.8,<0.3` | ranges only (FR-004; [research R4](research.md#r4-the-plugins-own-dependencies)) |
 | sources | 7 modules, 1,482 lines at the cut | byte-identical to the cut, except a meaning written on each field the builder declares itself, which the reference's table is generated from (FR-003, FR-014) |
 
 ## The cut

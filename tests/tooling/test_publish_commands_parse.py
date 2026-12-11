@@ -14,6 +14,12 @@ the Okta repository's first tag found that `--index` cannot be combined with
 `--check-url`). Each line is run here in uv's offline mode, over a stand-in
 file: uv refuses to publish offline only after it has parsed its arguments,
 so that refusal is the proof the line parses, and nothing reaches an index.
+
+The refusal is recognised without reading uv's words (Constitution IX): uv
+exits 2 both for a line it cannot parse and for the offline refusal, so each
+line's exit code and error output are compared with those of a bare
+`uv publish --offline` over the same stand-in. A line uv accepts is refused
+exactly as the bare command is; a line it cannot parse is refused otherwise.
 """
 from __future__ import annotations
 
@@ -28,7 +34,6 @@ import yaml
 
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / ".github" / "workflows" / "publish.yml"
-OFFLINE_REFUSAL = "Unable to publish files in offline mode"
 
 
 def _publish_lines() -> list[str]:
@@ -45,5 +50,12 @@ def test_each_publish_line_parses(tmp_path: Path, line: str):
     stand_in.write_bytes(b"")
     args = [str(stand_in) if a == "dist/*" else a for a in shlex.split(line)[2:]]
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
-    done = subprocess.run([uv, "publish", "--offline", *args], cwd=REPO, env=env, capture_output=True, text=True)
-    assert OFFLINE_REFUSAL in done.stderr, done.stderr
+
+    def publish(*extra: str) -> tuple[int, str]:
+        done = subprocess.run([uv, "publish", "--offline", *extra], cwd=REPO, env=env,
+                              capture_output=True, text=True)
+        return done.returncode, done.stderr
+
+    bare = publish(str(stand_in))
+    assert bare[0] != 0, "uv published offline: the comparison proves nothing"
+    assert publish(*args) == bare

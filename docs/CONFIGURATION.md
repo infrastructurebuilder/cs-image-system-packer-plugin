@@ -19,7 +19,7 @@ This page describes what is the Packer builder's own.
 `type: packer` selects the builder, on any runtime. A tree may also write
 the qualified word `packer/packer` (the plugin's namespace, then the word).
 
-Three older keys, `packer-ebs`, `packer-gce` and `packer-docker`, still load
+The older keys `packer-ebs`, `packer-gce` and `packer-docker` still load
 as the same builder, so a tree that wrote one keeps working. `validate` logs
 one INFO line for each builder that uses one, naming the replacement; a tree
 written today says `packer`.
