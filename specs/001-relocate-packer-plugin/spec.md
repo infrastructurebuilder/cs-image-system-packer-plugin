@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: In progress (50 of 57 tasks), 2026-12-10 ([tasks.md](tasks.md); tasks ready 2026-12-07 with 54, clarified and planned the same day; the converge run of 2026-12-10 appended T055 to T057, done)
+**Status**: Complete, 2026-12-10 (57 of 57 tasks: [tasks.md](tasks.md); squash `a5b1deb` on `develop`, the branch kept; released in 0.2.0)
 
 **Input**: User description: "move packer plugin from main repo to plugin repo" (the operator, 2026-12-06, for this repository)
 
