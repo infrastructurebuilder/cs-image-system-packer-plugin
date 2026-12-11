@@ -6,7 +6,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Merged, 2026-12-10 (squash `a5b1deb` on `develop`, the branch kept; 51 of 57 tasks: [tasks.md](tasks.md); open: the release of 0.2.0 and the closing records)
+**Status**: Complete, 2026-12-10 (57 of 57 tasks: [tasks.md](tasks.md); squash `a5b1deb` on `develop`, the branch kept; released in 0.2.0)
 
 **Input**: User description: "move packer plugin from main repo to plugin repo" (the operator, 2026-12-06, for this repository)
 
