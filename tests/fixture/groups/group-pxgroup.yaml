@@ -1,0 +1,16 @@
+groups:
+  # A posix group -- it exists as a POSIX group on the machines of
+  # the images it owns (images/image5.yaml), with this gid; its members and
+  # admins are the two posix personas at the end of users.yaml.
+  - name: pxgroup
+    type: posix-local
+    gid: 3101
+    description: "{{ group.name }} group"
+    members:
+      - taylor_tango
+      - unity_uniform
+    admins:
+      - taylor_tango
+    # the tree's one group, so its root group (the loader asks for exactly one);
+    # HERE's root group, `basic`, is no group of this tree's images
+    is_root: true

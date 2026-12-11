@@ -1,0 +1,21 @@
+---
+
+# Image builders are the actual builder for an image on a a specific runtime.
+# The image buuilder's task is to take images and generate a useable artifact
+# for a runtime
+image_builders:
+  # Bakes on the fixture's docker runtime (packer's docker
+  # source; the result committed and tagged on the daemon). The fixture's
+  # default image builder: an entry that names none bakes on docker (spec 007)
+  - name: pckr-docker
+    type: packer-docker
+    is_default: true
+    runtime: docker-fixture
+    executable: packer
+    required_plugins:
+      - name: docker
+        source: github.com/hashicorp/docker
+        version: '>= 1.0.0'
+      - name: ansible
+        source: github.com/hashicorp/ansible
+        version: '>= 1.0.0'

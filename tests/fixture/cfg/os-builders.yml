@@ -1,0 +1,27 @@
+---
+# OS builders are responsible for producing images relative to
+# whatever runtime they are for.  They also supply coordination for the
+# DAG that is used to generate actual images
+os_builders:
+  # The base the docker emission bakes from -- AlmaLinux 10
+  # as a container (the catalog's `docker` block for alma-linux: almalinux:10,
+  # pulled and pinned by digest; the harness answers the pull). posix identity
+  # and docker volumes only: a container carries no cloud storage. The
+  # fixture's default OS builder (spec 007: the AWS chains' basic-rh-10 was).
+  - name: rh10-container
+    is_default: true
+    identity_types: [posix]
+    storage_types: [volume]
+    type: rhel
+    family: alma-linux
+    family_version: 10
+    update:
+      policy: security
+      exclude: ["kernel*"]
+    tests:
+      commands:
+        - run: "id -u csisadmin"
+    runtimes:
+    -   name: docker-rh10
+        image_builder: pckr-docker
+        ssh_username: root   # a bake in a container runs as root through the daemon

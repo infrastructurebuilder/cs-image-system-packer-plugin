@@ -1,0 +1,34 @@
+---
+
+# Runtime builders are where final working services are deployed
+# They are used to resolve os builder queries to make final targets specific
+# to that runtime, and they are responsible for the "end" state of an instance, all its
+# users and groups, and all its storage
+runtime_builders:
+    # The fixture's container runtime, so the golden pins the
+    # docker emission (the packer docker source, the docker roots). The daemon
+    # is SYNTHETIC: `context` is a docker context NAME that exists on no machine,
+    # and the harness stubs every daemon call (tests/harness.py), so no test
+    # reaches a daemon. Shape: docs/CONFIGURATION.md (the container runtime).
+    # It is the fixture's default runtime: an entry that names none lands
+    # here (spec 007).
+    - name: docker-fixture
+      type: docker
+      is_default: true
+      description: "The fixture's synthetic container daemon, reached by a docker context that exists nowhere"
+      context: csis-fixture-daemon
+      executable: docker
+      repository: csis/fixture
+      state_configuration: local-dev   # the docker roots inherit the local backend
+      credentials: {}
+      ephemeral: false
+      tags:
+        project: MyProject
+        environment: development
+      default_machine_type: small
+      default_image_builder: pckr-docker
+      machine_types:
+        small: { cpus: 1, memory: 1g }
+        medium: { cpus: 2, memory: 4g }
+      networking:
+        network: bridge

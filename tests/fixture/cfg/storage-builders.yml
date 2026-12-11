@@ -1,0 +1,20 @@
+---
+
+# Storage builders are responsible for managing storage
+# on a given runtime.  The underlying provider is given 
+# latitude to stand up or generate storage as it sees fit within
+# broad categories of storage type.  There are some
+# flags left for expansion, where data could be transported
+# between storage types
+storage_builders:
+  # Named docker volumes on the fixture's docker runtime,
+  # mounted by the platform; the root inherits the runtime's backend (local-dev).
+  # The fixture's default storage builder (spec 007).
+  - name: docker-volume
+    type: tf-docker-volume
+    is_default: true
+    runtime: docker-fixture
+    executable: open-tofu-1
+    variables:
+      tags:
+        project: MyProject

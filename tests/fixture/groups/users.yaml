@@ -1,0 +1,17 @@
+users:
+  # Two posix personas -- POSIX accounts with a declared uid and
+  # their keys (synthetic: these keys open nothing)
+  - name: taylor_tango
+    type: posix-users
+    first_name: Taylor
+    last_name: Tango
+    uid: 3201
+    public_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFixtureTaylorTangoKeyOpensNothingAtAll00 taylor_tango-fixture
+  - name: unity_uniform
+    type: posix-users
+    first_name: Unity
+    last_name: Uniform
+    uid: 3202
+    public_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFixtureUnityUniformKeyOpensNothingAtAll0 unity_uniform-fixture
